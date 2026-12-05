@@ -1,0 +1,29 @@
+package io.github.mikhuov.expenses
+
+import android.app.Application
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import io.github.mikhuov.expenses.features.app.AppGraph
+import io.github.mikhuov.expenses.features.app.FakeOptions
+import java.util.Locale
+
+private const val EXTRA_FAKE_SIGNED_IN_EMAIL = "fakeSignedInEmail"
+
+class ExpensesApplication : Application() {
+    private var createdGraph: AppGraph? = null
+
+    fun appGraph(fakeOptions: FakeOptions): AppGraph =
+        createdGraph ?: AppGraph(Locale.getDefault().language, fakeOptions).also { createdGraph = it }
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val fakeOptions = FakeOptions(signedInEmail = intent.getStringExtra(EXTRA_FAKE_SIGNED_IN_EMAIL))
+        val appGraph = (application as ExpensesApplication).appGraph(fakeOptions)
+        setContent { ExpensesRoot(appGraph) }
+    }
+}

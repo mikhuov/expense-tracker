@@ -1,0 +1,88 @@
+# Architecture
+
+How the app is built and why.
+
+## Shape
+
+```
+Compose view ─┐                         ┌─ fake (in memory)
+              ├─ screen model ─ API interface ─┤
+SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
+```
+
+- **Shared Kotlin decides, native views render.** Routes, session, screen
+  models, translations and formatting are written once. Each platform writes
+  only views and design system components.
+- **The backend owns the rules.** The app keeps trivial input checks that
+  enable a button. Refusals come back as codes, which the app maps to
+  translation keys.
+- **Skeleton first.** Every feature reaches data through an interface in
+  `core`. The first implementation is a fake using the real types and the
+  real error shape, so swapping in Supabase changes no screen. The fake stays
+  for tests and demos.
+
+## Composition
+
+- `AppGraph` is created once per app start. It owns the session, the
+  translator and the choice of fake or real services.
+- `SessionGraph` holds everything tied to one user: navigator, screen models,
+  later caches. It is created at sign-in and closed at sign-out, so nothing
+  survives between accounts and there is no teardown list to maintain.
+- `AppGraph.root` is the one flow the platform root observes: booting, signed
+  out (with the sign-in model) or signed in (with the session graph).
+- Nothing is a global singleton. A model gets its dependencies through its
+  constructor.
+
+## Screen models
+
+- A model exposes one `StateFlow` of an immutable state and plain functions
+  for events. It launches its own coroutines, so views never call suspend
+  functions.
+- Display strings that do not depend on language (amounts, dates) are
+  prepared in the model. Translated text is resolved in the view, so a
+  language change re-renders without reloading.
+
+## Routing
+
+- A route is a value in the sealed `Route` hierarchy. `Navigator` holds one
+  stack per tab and at most one sheet.
+- Each platform has one registry that switches over every route. The switch
+  is exhaustive, so a new route fails the build until both platforms handle
+  it.
+- Every change records its direction (forward, back, tab, sheet, root).
+  Android picks the transition from it. iOS uses `NavigationStack` and
+  `sheet`, which give the native equivalents; a swipe back reports the new
+  depth to the navigator.
+
+## Session
+
+- `SessionManager` owns `Booting → SignedOut | SignedIn(userId, locked)`.
+- Restoring a remembered user only applies while still booting, so a slow
+  restore cannot overwrite a sign-in that finished first.
+
+## Translations
+
+- Lookup order: remote table, bundled current language, bundled default.
+- Keys are an enum generated from `translations/en.json`; a missing key is a
+  compile error, and generation fails when the languages do not match.
+- `Translator.strings` emits an immutable `Strings` snapshot. Views read
+  text from the current snapshot.
+
+## Design system
+
+- `design/tokens.json` generates `Tokens` for Kotlin and Swift.
+- Components are implemented once per platform with the same names and
+  parameters. Screens are built only from components and tokens.
+
+## Kotlin to Swift
+
+- SKIE makes sealed types switchable (`onEnum(of:)`), enums real Swift
+  enums and flows async sequences.
+- `FlowView` renders a Kotlin `StateFlow` in SwiftUI. Text fields keep a
+  local copy of their text, because the flow round trip is asynchronous.
+- Avoid shared type names that clash with SwiftUI (`Tab`, `State`, `Color`).
+
+## Versions
+
+Kotlin is held at the newest version SKIE supports. Check SKIE before
+raising it. Version numbers live only in `app/gradle/libs.versions.toml`.

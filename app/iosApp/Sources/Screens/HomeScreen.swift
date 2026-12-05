@@ -1,0 +1,90 @@
+import Shared
+import SwiftUI
+
+struct HomeScreen: View {
+    let model: HomeModel
+    let onAddExpense: () -> Void
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        FlowView(model.state, initial: model.state.value) { state in
+            ScreenColumn {
+                if let content = state.content {
+                    HomeBody(content: content, onAddExpense: onAddExpense)
+                } else if state.failed {
+                    ErrorNote(localizer.t(.errorUnavailable))
+                    PillButton(label: localizer.t(.commonRetry), action: { model.refresh() })
+                } else {
+                    Eyebrow(localizer.t(.commonLoading))
+                }
+            }
+        }
+    }
+}
+
+private struct HomeBody: View {
+    let content: HomeContent
+    let onAddExpense: () -> Void
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        Eyebrow(localizer.t(content.overspent ? .homeOverspentEyebrow : .homeEyebrow))
+        DisplayText(content.left, color: content.overspent ? Tokens.Colors.danger : Tokens.Colors.ink)
+        AppCard(background: Tokens.Colors.orangeLight) {
+            ProgressBar(share: content.spentShare)
+            Spacer().frame(height: Tokens.Space.s)
+            LedgerRow(label: localizer.t(.homeSpent), amount: content.spent)
+            LedgerRow(label: localizer.t(.homeIncome), amount: content.income)
+            Spacer().frame(height: Tokens.Space.s)
+            HStack {
+                Eyebrow(localizer.t(.homeDaysLeft, ["count": String(content.daysLeft)]))
+                Spacer()
+                Eyebrow(localizer.t(.homeDaily, ["amount": content.daily]))
+            }
+        }
+        .padding(.trailing, Tokens.Shadow.regular)
+        PillButton(label: localizer.t(.homeAddExpense), variant: .accent, fullWidth: true, action: onAddExpense)
+            .padding(.top, Tokens.Space.xxs)
+            .padding(.trailing, Tokens.Shadow.small)
+
+        HomeSection(title: localizer.t(.homeByType)) {
+            ForEach(content.types, id: \.name) { type in
+                TypeBarRow(name: type.name, share: type.share, amount: type.amount, colour: type.colour)
+            }
+            if content.moreTypes > 0 {
+                Eyebrow(localizer.t(.homeMoreTypes, ["count": String(content.moreTypes)]))
+                    .padding(.top, Tokens.Space.xs)
+            }
+        }
+        EntrySection(title: localizer.t(.homeComingUp), entries: content.upcoming)
+        EntrySection(title: localizer.t(.homeLatest), entries: content.latest)
+    }
+}
+
+private struct EntrySection: View {
+    let title: String
+    let entries: [EntryRow]
+
+    var body: some View {
+        if !entries.isEmpty {
+            HomeSection(title: title) {
+                ForEach(entries, id: \.id) { entry in
+                    LedgerRow(label: entry.name, amount: entry.amount, detail: entry.date)
+                }
+            }
+        }
+    }
+}
+
+private struct HomeSection<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TitleText(title).padding(.bottom, Tokens.Space.xs)
+            content()
+        }
+        .padding(.top, Tokens.Space.m)
+    }
+}

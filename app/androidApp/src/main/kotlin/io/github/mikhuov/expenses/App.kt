@@ -1,0 +1,145 @@
+package io.github.mikhuov.expenses
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import io.github.mikhuov.expenses.core.i18n.Strings
+import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.core.routing.MainTab
+import io.github.mikhuov.expenses.core.routing.NavigationDirection
+import io.github.mikhuov.expenses.core.routing.Route
+import io.github.mikhuov.expenses.design.DockItem
+import io.github.mikhuov.expenses.design.SheetHost
+import io.github.mikhuov.expenses.design.TabDock
+import io.github.mikhuov.expenses.design.Tokens
+import io.github.mikhuov.expenses.features.app.AppGraph
+import io.github.mikhuov.expenses.features.app.RootState
+import io.github.mikhuov.expenses.features.app.SessionGraph
+import io.github.mikhuov.expenses.screens.BootScreen
+import io.github.mikhuov.expenses.screens.HomeScreen
+import io.github.mikhuov.expenses.screens.PlaceholderScreen
+import io.github.mikhuov.expenses.screens.SettingsScreen
+import io.github.mikhuov.expenses.screens.SignInScreen
+
+private const val BACKGROUND_SLIDE_DIVISOR = 4
+
+val LocalStrings = staticCompositionLocalOf<Strings> { error("Strings are provided by ExpensesRoot") }
+
+@Composable
+fun t(key: TranslationKey): String = LocalStrings.current.text(key)
+
+@Composable
+fun t(key: TranslationKey, vararg params: Pair<String, String>): String = LocalStrings.current.text(key, params.toMap())
+
+@Composable
+fun ExpensesRoot(appGraph: AppGraph) {
+    val strings by appGraph.translator.strings.collectAsState()
+    val root by appGraph.root.collectAsState()
+    val fade = tween<Float>(Tokens.Motion.DurationMs)
+
+    CompositionLocalProvider(LocalStrings provides strings) {
+        Box(modifier = Modifier.fillMaxSize().background(Tokens.Colors.Paper).safeDrawingPadding()) {
+            AnimatedContent(
+                targetState = root,
+                contentKey = ::rootKey,
+                transitionSpec = { fadeIn(fade) togetherWith fadeOut(fade) },
+                label = "root",
+            ) { state ->
+                when (state) {
+                    RootState.Booting -> BootScreen()
+                    is RootState.SignedOut -> SignInScreen(state.signIn)
+                    is RootState.SignedIn -> MainShell(state.graph)
+                }
+            }
+        }
+    }
+}
+
+private fun rootKey(state: RootState): Any = when (state) {
+    RootState.Booting -> "booting"
+    is RootState.SignedOut -> "signed-out"
+    is RootState.SignedIn -> state.graph.userId
+}
+
+@Composable
+private fun MainShell(graph: SessionGraph) {
+    val navigator = graph.navigator
+    val navigation by navigator.state.collectAsState()
+    BackHandler(enabled = navigation.canGoBack) { navigator.back() }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedContent(
+            targetState = navigation.current,
+            transitionSpec = { transitionFor(navigation.direction) },
+            modifier = Modifier.fillMaxSize(),
+            label = "route",
+        ) { route ->
+            RouteContent(route, graph)
+        }
+        TabDock(
+            items = MainTab.entries.map { tab ->
+                DockItem(label = t(tab.labelKey()), selected = tab == navigation.tab, onClick = { navigator.selectTab(tab) })
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
+        )
+        SheetHost(sheet = navigation.sheet, onDismiss = navigator::dismissSheet) { route ->
+            RouteContent(route, graph)
+        }
+    }
+}
+
+@Composable
+private fun RouteContent(route: Route, graph: SessionGraph) {
+    val navigator = graph.navigator
+    when (route) {
+        Route.Home -> HomeScreen(graph.home, onAddExpense = { navigator.present(Route.ExpenseNew) })
+        Route.Month -> PlaceholderScreen(TranslationKey.MonthTitle)
+        Route.Recurring -> PlaceholderScreen(TranslationKey.RecurringTitle)
+        Route.Settings -> SettingsScreen(graph.settings, onOpenTypes = { navigator.push(Route.Types) })
+        Route.Types -> PlaceholderScreen(TranslationKey.TypesTitle, onBack = { navigator.back() })
+        Route.ExpenseNew -> PlaceholderScreen(TranslationKey.ExpenseNewTitle, onClose = navigator::dismissSheet)
+    }
+}
+
+private fun MainTab.labelKey(): TranslationKey = when (this) {
+    MainTab.Home -> TranslationKey.TabHome
+    MainTab.Month -> TranslationKey.TabMonth
+    MainTab.Recurring -> TranslationKey.TabRecurring
+    MainTab.Settings -> TranslationKey.TabSettings
+}
+
+private fun transitionFor(direction: NavigationDirection): ContentTransform {
+    val slide = tween<IntOffset>(Tokens.Motion.SlideMs)
+    val fade = tween<Float>(Tokens.Motion.DurationMs)
+    return when (direction) {
+        NavigationDirection.Forward ->
+            (slideInHorizontally(slide) { it } + fadeIn(fade)) togetherWith
+                (slideOutHorizontally(slide) { -it / BACKGROUND_SLIDE_DIVISOR } + fadeOut(fade))
+        NavigationDirection.Back ->
+            (slideInHorizontally(slide) { -it / BACKGROUND_SLIDE_DIVISOR } + fadeIn(fade)) togetherWith
+                (slideOutHorizontally(slide) { it } + fadeOut(fade))
+        NavigationDirection.Tab, NavigationDirection.Sheet, NavigationDirection.Root ->
+            fadeIn(fade) togetherWith fadeOut(fade)
+    }
+}

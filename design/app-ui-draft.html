@@ -1,0 +1,1025 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App UI draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;550;650;750;900&display=swap" rel="stylesheet">
+<style>
+:root {
+	--paper: #fff;
+	--ink: #20201f;
+	--muted: #62625f;
+	--line: #d7d7d2;
+	--orange: #ef7035;
+	--orange-light: #fff0e8;
+	--violet: #5143d9;
+	--violet-light: #efedff;
+	--leader: #9d9a90;
+	--stock: #f7f2e7;
+	--danger: #c8321e;
+	--danger-light: #fdecea;
+
+	--type-green: #2f8f5b;
+	--type-blue: #2b6cb0;
+	--type-yellow: #e2b93b;
+	--type-pink: #d6477f;
+
+	--font: 'Libre Franklin', Arial, sans-serif;
+	--mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+	--radius-card: 14px;
+	--radius-inner: 7px;
+	--shadow-small: 4px 4px 0 var(--ink);
+	--shadow: 8px 8px 0 var(--ink);
+}
+
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	background: var(--stock);
+	color: var(--ink);
+	font-family: var(--font);
+	font-size: 15px;
+	line-height: 1.45;
+	-webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+
+.page { max-width: 1480px; margin: 0 auto; padding: 48px 32px 96px; }
+.page > header { max-width: 720px; margin-bottom: 40px; }
+.page > header h1 { font-size: 56px; font-weight: 900; letter-spacing: -0.065em; line-height: 0.96; margin: 12px 0 16px; }
+.page > header p { color: var(--muted); font-size: 17px; }
+.eyebrow { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; }
+.muted { color: var(--muted); }
+
+.group { margin-top: 56px; }
+.group > h2 { font-size: 28px; font-weight: 900; letter-spacing: -0.05em; margin: 6px 0 4px; }
+.group > p { color: var(--muted); max-width: 640px; margin-bottom: 28px; }
+.row { display: flex; flex-wrap: wrap; gap: 44px 40px; align-items: flex-start; }
+.shot { width: 300px; }
+.shot > .eyebrow { display: block; margin-bottom: 12px; }
+.shot > .note { margin-top: 20px; color: var(--muted); font-size: 13px; }
+
+/* Phone */
+.phone {
+	position: relative;
+	width: 300px; height: 664px;
+	border: 2px solid var(--ink);
+	border-radius: 34px;
+	background: var(--paper);
+	box-shadow: var(--shadow);
+	overflow: hidden;
+	display: flex; flex-direction: column;
+}
+.status { display: flex; justify-content: space-between; padding: 12px 22px 4px; font-size: 12px; font-weight: 650; }
+.screen { flex: 1; padding: 8px 18px 0; overflow: hidden; display: flex; flex-direction: column; }
+.screen h3 { font-size: 30px; font-weight: 900; letter-spacing: -0.065em; line-height: 1; margin: 6px 0 14px; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; }
+.back { font-size: 14px; font-weight: 550; }
+.icon-btn { width: 34px; height: 34px; border: 1px solid var(--ink); border-radius: 999px; display: grid; place-items: center; font-size: 16px; }
+
+/* Dock */
+.dock {
+	margin: 0 18px 16px;
+	display: flex; gap: 4px; padding: 4px;
+	border: 1px solid var(--ink); border-radius: 999px;
+	background: var(--paper); box-shadow: var(--shadow-small);
+}
+.dock span { flex: 1; text-align: center; padding: 9px 0; border-radius: 999px; font-size: 12.5px; font-weight: 550; }
+.dock .on { background: var(--ink); color: var(--paper); }
+
+/* Controls */
+.pill {
+	display: inline-flex; align-items: center; justify-content: center;
+	min-height: 44px; padding: 8px 22px;
+	border: 1px solid var(--ink); border-radius: 999px;
+	font-size: 14px; font-weight: 550; background: transparent;
+}
+.pill.solid { background: var(--ink); color: var(--paper); }
+.pill.accent { background: var(--orange); box-shadow: var(--shadow-small); font-weight: 750; }
+.pill.block { display: flex; width: 100%; }
+.pill.off { border-color: var(--line); color: var(--leader); background: #f4f4f1; }
+
+.field { margin-bottom: 14px; }
+.field label { display: block; margin-bottom: 6px; }
+.input {
+	display: flex; align-items: center; justify-content: space-between;
+	min-height: 44px; padding: 0 14px;
+	border: 1px solid var(--ink); border-radius: var(--radius-inner);
+	font-size: 15px;
+}
+.input.focus { outline: 3px solid var(--violet); outline-offset: 2px; }
+.input.bad { border-color: var(--danger); background: var(--danger-light); }
+.err { color: var(--danger); font-size: 12.5px; font-weight: 550; margin-top: 6px; }
+.placeholder { color: var(--leader); }
+
+.card {
+	border: 1px solid var(--ink); border-radius: var(--radius-card);
+	padding: 14px 16px; background: var(--paper); box-shadow: var(--shadow-small);
+}
+.card.orange { background: var(--orange-light); }
+
+/* Ledger */
+.ledger { display: flex; align-items: baseline; gap: 6px; padding: 5px 0; font-size: 14px; }
+.ledger .dots { flex: 1; border-bottom: 2px dotted var(--leader); transform: translateY(-4px); }
+.ledger .amt { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.ledger.total { border-top: 2px solid var(--ink); margin-top: 8px; padding-top: 10px; font-weight: 900; }
+.ledger.total .amt { font-size: 18px; font-weight: 700; }
+.ledger.total .dots { border: 0; }
+.chev { font-size: 10px; margin-left: 2px; }
+.breakdown { margin: 0 0 6px; padding-left: 16px; }
+.breakdown .ledger { font-size: 13px; padding: 3px 0; }
+.breakdown .amt { font-size: 12px; }
+.breakdown .due { color: var(--muted); }
+.breakdown .when { color: var(--muted); font-size: 11.5px; }
+
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 999px; border: 1px solid var(--ink); margin-right: 8px; }
+.tag { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; border: 1px solid var(--ink); border-radius: 999px; padding: 1px 6px; margin-left: 6px; }
+
+.day { margin: 14px 0 2px; color: var(--muted); }
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.month-nav h3 { margin: 0; font-size: 26px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; padding: 7px 13px; border: 1px solid var(--ink); border-radius: 999px; font-size: 13px; font-weight: 550; }
+.chip.on { background: var(--ink); color: var(--paper); }
+.chip.on .dot { border-color: var(--paper); }
+
+.list-row { display: flex; align-items: center; justify-content: space-between; padding: 13px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.list-row .val { color: var(--muted); font-size: 13.5px; }
+.section-label { margin: 18px 0 2px; color: var(--muted); }
+
+.banner { margin: 0 -18px 10px; padding: 7px 18px; background: var(--violet-light); border-bottom: 1px solid var(--ink); font-size: 12.5px; }
+.fab { position: absolute; right: 20px; bottom: 82px; }
+
+.amount-big { font-size: 46px; font-weight: 900; letter-spacing: -0.06em; line-height: 1; }
+.amount-big small { font-size: 22px; font-weight: 750; letter-spacing: -0.03em; }
+
+/* Segmented control and calendar */
+.seg { display: flex; padding: 3px; border: 1px solid var(--ink); border-radius: 999px; margin-top: 14px; }
+.seg span { flex: 1; text-align: center; padding: 6px 0; border-radius: 999px; font-size: 13px; font-weight: 550; }
+.seg .on { background: var(--ink); color: var(--paper); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 10px; }
+.cal .wd { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); text-align: center; padding-bottom: 4px; }
+.cal .d { height: 42px; border-top: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding-top: 4px; }
+.cal .d b { font-size: 13px; font-weight: 550; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 999px; }
+.cal .d small { font-family: var(--mono); font-size: 9px; line-height: 1.2; }
+.cal .d.out b { color: var(--line); }
+.cal .d.today b { background: var(--ink); color: var(--paper); }
+.cal .d.sel b { outline: 2px solid var(--violet); outline-offset: 1px; }
+.cal .d.due small { color: var(--leader); }
+
+/* Home */
+.bar { height: 10px; border: 1px solid var(--ink); border-radius: 999px; background: var(--paper); margin: 12px 0 8px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); }
+.type-row { display: grid; grid-template-columns: 62px 1fr 76px; gap: 10px; align-items: center; padding: 6px 0; font-size: 14px; }
+.type-row .track { height: 10px; border-radius: 999px; background: #f1f0ec; overflow: hidden; }
+.type-row .track i { display: block; height: 100%; border-radius: 999px; }
+.type-row .amt { font-family: var(--mono); font-size: 13px; text-align: right; }
+.more { color: var(--muted); font-size: 13px; padding: 4px 0; }
+.steps .list-row b { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--ink); border-radius: 999px; font-size: 12px; margin-right: 10px; }
+.steps .done b { background: var(--ink); color: var(--paper); }
+.steps .done span { color: var(--muted); text-decoration: line-through; }
+
+/* Lock */
+.lock { align-items: center; text-align: center; padding-top: 44px; }
+.code-dots { display: flex; gap: 14px; margin: 22px 0 30px; }
+.code-dots i { width: 14px; height: 14px; border: 1.5px solid var(--ink); border-radius: 999px; }
+.code-dots i.on { background: var(--ink); }
+.pad { display: grid; grid-template-columns: repeat(3, 64px); gap: 14px 22px; }
+.pad span { height: 64px; border: 1px solid var(--ink); border-radius: 999px; display: grid; place-items: center; font-size: 22px; font-weight: 650; }
+.pad span.plain { border: 0; font-size: 13px; font-weight: 550; }
+
+/* Sheet */
+.dim { position: absolute; inset: 0; background: #20201f66; }
+.sheet {
+	position: absolute; left: 0; right: 0; bottom: 0;
+	background: var(--paper); border-top: 2px solid var(--ink);
+	border-radius: 22px 22px 0 0; padding: 10px 18px 20px;
+}
+.grab { width: 40px; height: 4px; border-radius: 999px; background: var(--line); margin: 0 auto 14px; }
+.swatches { display: flex; gap: 10px; }
+.swatches i { width: 30px; height: 30px; border-radius: 999px; border: 1px solid var(--ink); }
+.swatches i.on { outline: 3px solid var(--violet); outline-offset: 2px; }
+
+/* Reference blocks */
+.ref { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.ref .card { box-shadow: var(--shadow-small); }
+.ref h3 { font-size: 18px; font-weight: 900; letter-spacing: -0.04em; margin-bottom: 10px; }
+.ref table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ref td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ref td:first-child { font-weight: 650; width: 42%; padding-right: 12px; }
+.ref tr:last-child td { border-bottom: 0; }
+.sw-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw { width: 74px; font-family: var(--mono); font-size: 10px; }
+.sw i { display: block; height: 44px; border: 1px solid var(--ink); border-radius: var(--radius-inner); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+	<span class="eyebrow">Draft for inspection</span>
+	<h1>App UI so far</h1>
+	<p>Static sketches of every screen in the first version. Sample data only. Both platforms follow this look; iOS builds it in SwiftUI and Android in Compose, from the same tokens.</p>
+</header>
+
+<!-- ───────────── Entry ───────────── -->
+<section class="group">
+	<span class="eyebrow">01 · Getting in</span>
+	<h2>Sign-in and lock</h2>
+	<p>The lock covers the app after it has been in the background longer than the grace period, and on a cold start.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">Sign in</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen" style="padding-top:56px">
+					<span class="eyebrow muted">Welcome back</span>
+					<h3 style="font-size:40px">Sign in</h3>
+					<div class="field">
+						<label class="eyebrow">Email</label>
+						<div class="input">you@example.com</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Password</label>
+						<div class="input focus"><span>••••••••••</span><span class="muted" style="font-size:13px">Show</span></div>
+					</div>
+					<div class="pill accent block" style="margin-top:10px">Sign in</div>
+					<p class="muted" style="text-align:center;margin-top:18px;font-size:13.5px">Forgot password?</p>
+					<p style="text-align:center;margin-top:auto;padding-bottom:26px;font-size:13.5px">No account? <u>Create one</u></p>
+				</div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Sign in · refused</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen" style="padding-top:56px">
+					<span class="eyebrow muted">Welcome back</span>
+					<h3 style="font-size:40px">Sign in</h3>
+					<div class="field">
+						<label class="eyebrow">Email</label>
+						<div class="input">you@example.com</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Password</label>
+						<div class="input"><span>••••••</span><span class="muted" style="font-size:13px">Show</span></div>
+					</div>
+					<div class="card" style="background:var(--danger-light);border-color:var(--danger);box-shadow:none;font-size:13.5px">Wrong email or password.</div>
+					<div class="pill accent block" style="margin-top:14px">Sign in</div>
+				</div>
+			</div>
+			<p class="note">The message never says which of the two was wrong.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Lock</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen lock">
+					<span class="eyebrow muted">Locked</span>
+					<h3 style="margin-top:8px">Enter code</h3>
+					<div class="code-dots"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+					<div class="pad">
+						<span>1</span><span>2</span><span>3</span>
+						<span>4</span><span>5</span><span>6</span>
+						<span>7</span><span>8</span><span>9</span>
+						<span class="plain">Face ID</span><span>0</span><span class="plain">Delete</span>
+					</div>
+					<p class="muted" style="margin-top:22px;font-size:13px">Forgot code? Sign out</p>
+				</div>
+			</div>
+			<p class="note">Five wrong codes wipe the session.</p>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Home ───────────── -->
+<section class="group">
+	<span class="eyebrow">02 · Home</span>
+	<h2>Home</h2>
+	<p>The first screen after sign-in: where you stand right now, where the money went, what is coming, and what you spent last. The Month tab holds the detail.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">Home</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<span class="eyebrow muted" style="margin-top:12px">Thursday 3 December</span>
+					<h3>Good morning</h3>
+					<div class="card orange">
+						<span class="eyebrow">Left this month</span>
+						<div class="amount-big" style="margin-top:6px"><small>€</small>1,409.50</div>
+						<div class="bar"><i style="width:56%"></i></div>
+						<div class="ledger" style="padding:0;font-size:13px"><span>Spent</span><span class="dots"></span><span class="amt">€1,790.50 of €3,200.00</span></div>
+						<p class="muted" style="font-size:12.5px;margin-top:6px">21 days left · about €67 a day</p>
+					</div>
+					<div class="eyebrow section-label">By type</div>
+					<div class="type-row"><span>Home</span><span class="track"><i style="width:100%;background:var(--violet)"></i></span><span class="amt">€1,035.00</span></div>
+					<div class="type-row"><span>Food</span><span class="track"><i style="width:40%;background:var(--orange)"></i></span><span class="amt">€412.30</span></div>
+					<div class="type-row"><span>Beer</span><span class="track"><i style="width:9%;background:var(--type-yellow)"></i></span><span class="amt">€96.00</span></div>
+					<div class="type-row"><span>Sport</span><span class="track"><i style="width:9%;background:var(--type-pink)"></i></span><span class="amt">€90.00</span></div>
+					<div class="more">3 more types ›</div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span class="on">Home</span><span>Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Bars compare the types with each other; the longest is the type you spent most on. Tapping a type opens the month filtered to it.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Home · further down</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="type-row" style="margin-top:6px"><span>Beer</span><span class="track"><i style="width:9%;background:var(--type-yellow)"></i></span><span class="amt">€96.00</span></div>
+					<div class="type-row"><span>Sport</span><span class="track"><i style="width:9%;background:var(--type-pink)"></i></span><span class="amt">€90.00</span></div>
+					<div class="more">3 more types ›</div>
+					<div class="eyebrow section-label">Coming up</div>
+					<div class="ledger"><span>Phone <span class="muted" style="font-size:12px">· Sat 5th</span></span><span class="dots"></span><span class="amt">€25.00</span></div>
+					<div class="ledger"><span>Electricity <span class="muted" style="font-size:12px">· Tue 15th</span></span><span class="dots"></span><span class="amt">€85.00</span></div>
+					<div class="eyebrow section-label">Latest</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Lunch</span><span class="dots"></span><span class="amt">€12.50</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€8.00</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Groceries</span><span class="dots"></span><span class="amt">€64.30</span></div>
+					<div class="more">See the whole month ›</div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span class="on">Home</span><span>Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">The page scrolls: what is coming and the latest expenses sit under the breakdown.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Home · overspent</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<span class="eyebrow muted" style="margin-top:12px">Tuesday 24 November</span>
+					<h3>Good evening</h3>
+					<div class="card" style="background:var(--danger-light)">
+						<span class="eyebrow">Overspent this month</span>
+						<div class="amount-big" style="margin-top:6px;color:var(--danger)"><small>−€</small>160.40</div>
+						<div class="bar"><i style="width:100%;background:var(--danger)"></i></div>
+						<div class="ledger" style="padding:0;font-size:13px"><span>Spent</span><span class="dots"></span><span class="amt">€3,360.40 of €3,200.00</span></div>
+						<p class="muted" style="font-size:12.5px;margin-top:6px">Last day of the month</p>
+					</div>
+					<div class="eyebrow section-label">By type</div>
+					<div class="type-row"><span>Travel</span><span class="track"><i style="width:100%;background:var(--type-blue)"></i></span><span class="amt">€1,124.00</span></div>
+					<div class="type-row"><span>Home</span><span class="track"><i style="width:92%;background:var(--violet)"></i></span><span class="amt">€1,035.00</span></div>
+					<div class="type-row"><span>Food</span><span class="track"><i style="width:57%;background:var(--orange)"></i></span><span class="amt">€640.40</span></div>
+					<div class="more">2 more types ›</div>
+					<div class="eyebrow section-label">Coming up</div>
+					<p class="muted" style="font-size:13.5px;padding:5px 0">Nothing more this month.</p>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span class="on">Home</span><span>Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Home · first time</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<span class="eyebrow muted" style="margin-top:12px">Thursday 3 December</span>
+					<h3>Welcome</h3>
+					<div class="card orange">
+						<h3 style="font-size:20px;margin:0 0 4px">Three things to set up</h3>
+						<p class="muted" style="font-size:13px">After these, this screen shows what you have left each month.</p>
+					</div>
+					<div class="steps" style="margin-top:8px">
+						<div class="list-row done"><span><b>✓</b>Set your monthly income</span><span class="val"></span></div>
+						<div class="list-row"><span><b>2</b>Add monthly expenses</span><span class="val">›</span></div>
+						<div class="list-row"><span><b>3</b>Add your first expense</span><span class="val">›</span></div>
+					</div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span class="on">Home</span><span>Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Shown until the account has an income, and disappears on its own.</p>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Month ───────────── -->
+<section class="group">
+	<span class="eyebrow">03 · Month</span>
+	<h2>The month</h2>
+	<p>The Month tab is one month: what came in, what went out, and what is left. The backend sends these numbers ready to show.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">Month</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Nov – 24 Dec</span><h3>December</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card orange">
+						<div class="ledger"><span>Income <span class="chev">▸</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+						<div class="ledger"><span>Recurring <span class="chev">▸</span></span><span class="dots"></span><span class="amt">−€1,150.00</span></div>
+						<div class="ledger"><span>Other</span><span class="dots"></span><span class="amt">−€640.50</span></div>
+						<div class="ledger total"><span>Left</span><span class="dots"></span><span class="amt">€1,409.50</span></div>
+					</div>
+					<div class="seg"><span class="on">List</span><span>Calendar</span></div>
+					<div class="chips" style="margin-top:10px;flex-wrap:nowrap;overflow:hidden">
+						<span class="chip on">All</span>
+						<span class="chip"><i class="dot" style="background:var(--orange)"></i>Food</span>
+						<span class="chip"><i class="dot" style="background:var(--type-yellow)"></i>Beer</span>
+						<span class="chip"><i class="dot" style="background:var(--violet)"></i>Home</span>
+					</div>
+					<div class="eyebrow day">Today</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Lunch</span><span class="dots"></span><span class="amt">€12.50</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€8.00</span></div>
+					<div class="eyebrow day">Tue 1 Dec</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--violet)"></i>Rent<span class="tag">Monthly</span></span><span class="dots"></span><span class="amt">€950.00</span></div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Here the user's month starts on the 25th.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · lines opened</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Nov – 24 Dec</span><h3>December</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card orange">
+						<div class="ledger"><span>Income <span class="chev">▾</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+						<div class="breakdown">
+							<div class="ledger"><span>Salary</span><span class="dots"></span><span class="amt">€2,900.00</span></div>
+							<div class="ledger"><span>Side job</span><span class="dots"></span><span class="amt">€300.00</span></div>
+							<div class="ledger due"><span>+ Add income for December</span></div>
+						</div>
+						<div class="ledger"><span>Recurring <span class="chev">▾</span></span><span class="dots"></span><span class="amt">−€1,150.00</span></div>
+						<div class="breakdown">
+							<div class="ledger"><span>Rent <span class="when">· 1st</span></span><span class="dots"></span><span class="amt">€950.00</span></div>
+							<div class="ledger"><span>Gym <span class="when">· 1st</span></span><span class="dots"></span><span class="amt">€90.00</span></div>
+							<div class="ledger due"><span>Phone <span class="when">· due 5th</span></span><span class="dots"></span><span class="amt">€25.00</span></div>
+							<div class="ledger due"><span>Electricity <span class="when">· due 15th</span></span><span class="dots"></span><span class="amt">€85.00</span></div>
+						</div>
+						<div class="ledger"><span>Other</span><span class="dots"></span><span class="amt">−€640.50</span></div>
+						<div class="ledger total"><span>Left</span><span class="dots"></span><span class="amt">€1,409.50</span></div>
+					</div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Tapping "Income" or "Recurring" opens the individual items. Recurring ones still to come are greyed with their due day.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · edit income</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Nov – 24 Dec</span><h3>December</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card orange">
+						<div class="ledger"><span>Income <span class="chev">▸</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+					</div>
+				</div>
+				<div class="dim"></div>
+				<div class="sheet">
+					<div class="grab"></div>
+					<span class="eyebrow muted">Income · December</span>
+					<h3 style="font-size:24px;font-weight:900;letter-spacing:-0.05em;margin:4px 0 14px">Salary</h3>
+					<div class="field">
+						<label class="eyebrow">Amount</label>
+						<div class="amount-big"><small>€</small>3,350.00</div>
+					</div>
+					<div class="card" style="box-shadow:none;padding:10px 14px;margin-bottom:14px;background:var(--violet-light)">
+						<div class="ledger" style="padding:0"><span>Usual amount</span><span class="dots"></span><span class="amt">€2,900.00</span></div>
+					</div>
+					<p class="muted" style="font-size:13px;margin-bottom:14px">This changes December only. The usual amount is set in Settings.</p>
+					<div style="display:flex;gap:8px">
+						<span class="pill" style="flex:1">Use usual</span>
+						<span class="pill accent" style="flex:1">Save</span>
+					</div>
+				</div>
+			</div>
+			<p class="note">Each month starts with the income sources from Settings. Tapping one changes it for that month only, for example for a bonus.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · calendar</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Nov – 24 Dec</span><h3>December</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card orange" style="padding:8px 16px">
+						<div class="ledger total" style="border:0;margin:0;padding:4px 0"><span>Left</span><span class="dots"></span><span class="amt">€1,409.50</span></div>
+					</div>
+					<div class="seg"><span>List</span><span class="on">Calendar</span></div>
+					<div class="cal"><span class="wd">Mon</span><span class="wd">Tue</span><span class="wd">Wed</span><span class="wd">Thu</span><span class="wd">Fri</span><span class="wd">Sat</span><span class="wd">Sun</span>
+						<div class="d out"><b>23</b><small></small></div>
+						<div class="d out"><b>24</b><small></small></div>
+						<div class="d"><b>25</b><small>42</small></div>
+						<div class="d"><b>26</b><small>12</small></div>
+						<div class="d"><b>27</b><small></small></div>
+						<div class="d"><b>28</b><small>86</small></div>
+						<div class="d"><b>29</b><small>31</small></div>
+						<div class="d"><b>30</b><small>18</small></div>
+						<div class="d"><b>1</b><small>1,040</small></div>
+						<div class="d"><b>2</b><small>64</small></div>
+						<div class="d today sel"><b>3</b><small>21</small></div>
+						<div class="d"><b>4</b><small></small></div>
+						<div class="d due"><b>5</b><small>25</small></div>
+						<div class="d"><b>6</b><small></small></div>
+						<div class="d"><b>7</b><small></small></div>
+						<div class="d"><b>8</b><small></small></div>
+						<div class="d"><b>9</b><small></small></div>
+						<div class="d"><b>10</b><small></small></div>
+						<div class="d"><b>11</b><small></small></div>
+						<div class="d"><b>12</b><small></small></div>
+						<div class="d"><b>13</b><small></small></div>
+						<div class="d"><b>14</b><small></small></div>
+						<div class="d due"><b>15</b><small>85</small></div>
+						<div class="d"><b>16</b><small></small></div>
+						<div class="d"><b>17</b><small></small></div>
+						<div class="d"><b>18</b><small></small></div>
+						<div class="d"><b>19</b><small></small></div>
+						<div class="d"><b>20</b><small></small></div>
+						<div class="d"><b>21</b><small></small></div>
+						<div class="d"><b>22</b><small></small></div>
+						<div class="d"><b>23</b><small></small></div>
+						<div class="d"><b>24</b><small></small></div>
+						<div class="d out"><b>25</b><small></small></div>
+						<div class="d out"><b>26</b><small></small></div>
+						<div class="d out"><b>27</b><small></small></div>
+					</div>
+					<div class="eyebrow day" style="margin-top:10px">Today · €20.50</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Lunch</span><span class="dots"></span><span class="amt">€12.50</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€8.00</span></div>
+				</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Each day shows what was spent, in whole euros. Grey amounts are recurring expenses still to come. Tapping a day lists it below.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · overspent</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Oct – 24 Nov</span><h3>November</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card" style="background:var(--danger-light)">
+						<div class="ledger"><span>Income <span class="chev">▸</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+						<div class="ledger"><span>Recurring <span class="chev">▸</span></span><span class="dots"></span><span class="amt">−€1,150.00</span></div>
+						<div class="ledger"><span>Other</span><span class="dots"></span><span class="amt">−€2,210.40</span></div>
+						<div class="ledger total" style="color:var(--danger)"><span>Overspent</span><span class="dots"></span><span class="amt">−€160.40</span></div>
+					</div>
+					<div class="eyebrow day">Tue 24 Nov</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-blue)"></i>Flights</span><span class="dots"></span><span class="amt">€412.00</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Dinner</span><span class="dots"></span><span class="amt">€58.90</span></div>
+					<div class="eyebrow day">Sun 22 Nov</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€24.00</span></div>
+				</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">A negative result is shown, not hidden.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · offline</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>○</span></div>
+				<div class="screen">
+					<div class="banner">Offline. Showing data from 9:12.</div>
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Nov – 24 Dec</span><h3>December</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card orange">
+						<div class="ledger"><span>Income <span class="chev">▸</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+						<div class="ledger"><span>Recurring <span class="chev">▸</span></span><span class="dots"></span><span class="amt">−€1,150.00</span></div>
+						<div class="ledger"><span>Other</span><span class="dots"></span><span class="amt">−€640.50</span></div>
+						<div class="ledger total"><span>Left</span><span class="dots"></span><span class="amt">€1,409.50</span></div>
+					</div>
+					<div class="eyebrow day">Today</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Lunch</span><span class="dots"></span><span class="amt">€12.50</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€8.00</span></div>
+				</div>
+				<div class="pill off fab">+ Expense</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+			<p class="note">Reading works from the cache. Adding is disabled until the connection is back.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Month · empty</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="month-nav">
+						<span class="icon-btn">‹</span>
+						<div style="text-align:center"><span class="eyebrow muted">25 Dec – 24 Jan</span><h3>January</h3></div>
+						<span class="icon-btn">›</span>
+					</div>
+					<div class="card" style="text-align:center;padding:26px 18px;margin-top:8px">
+						<h3 style="font-size:22px;margin:0 0 6px">Nothing here yet</h3>
+						<p class="muted" style="font-size:13.5px;margin-bottom:16px">Set your monthly income and add your first expense to see what is left.</p>
+						<div class="pill solid">Set monthly income</div>
+					</div>
+				</div>
+				<div class="pill accent fab">+ Expense</div>
+				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
+			</div>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Expense ───────────── -->
+<section class="group">
+	<span class="eyebrow">04 · Adding</span>
+	<h2>An expense</h2>
+	<p>The app only checks that the fields are filled in. Everything else is decided by the backend and shown under the field it concerns.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">New expense</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ December</span></div>
+					<h3>New expense</h3>
+					<div class="field">
+						<label class="eyebrow">Amount</label>
+						<div class="amount-big"><small>€</small>12.50</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Type</label>
+						<div class="chips">
+							<span class="chip on"><i class="dot" style="background:var(--orange)"></i>Food</span>
+							<span class="chip"><i class="dot" style="background:var(--type-yellow)"></i>Beer</span>
+							<span class="chip"><i class="dot" style="background:var(--violet)"></i>Home</span>
+							<span class="chip"><i class="dot" style="background:var(--type-blue)"></i>Travel</span>
+							<span class="chip"><i class="dot" style="background:var(--line)"></i>Other</span>
+						</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Date</label>
+						<div class="input"><span>Today, 3 Dec</span><span class="muted">▾</span></div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Note</label>
+						<div class="input">Lunch</div>
+					</div>
+					<div class="pill accent block" style="margin-top:auto;margin-bottom:20px">Save</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">New expense · incomplete</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ December</span></div>
+					<h3>New expense</h3>
+					<div class="field">
+						<label class="eyebrow">Amount</label>
+						<div class="amount-big placeholder"><small>€</small>0.00</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Type</label>
+						<div class="chips">
+							<span class="chip"><i class="dot" style="background:var(--orange)"></i>Food</span>
+							<span class="chip"><i class="dot" style="background:var(--type-yellow)"></i>Beer</span>
+							<span class="chip"><i class="dot" style="background:var(--violet)"></i>Home</span>
+							<span class="chip"><i class="dot" style="background:var(--type-blue)"></i>Travel</span>
+							<span class="chip"><i class="dot" style="background:var(--line)"></i>Other</span>
+						</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Date</label>
+						<div class="input"><span>Today, 3 Dec</span><span class="muted">▾</span></div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Note</label>
+						<div class="input placeholder">Optional</div>
+					</div>
+					<div class="pill off block" style="margin-top:auto;margin-bottom:20px">Save</div>
+				</div>
+			</div>
+			<p class="note">The only check the app makes itself: Save stays off until amount and type are set.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">New expense · refused by backend</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ December</span></div>
+					<h3>New expense</h3>
+					<div class="field">
+						<label class="eyebrow">Amount</label>
+						<div class="amount-big" style="color:var(--danger)"><small>€</small>250,000.00</div>
+						<div class="err">The amount is too large. The most you can enter is €100,000.00.</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Type</label>
+						<div class="chips">
+							<span class="chip on"><i class="dot" style="background:var(--orange)"></i>Food</span>
+							<span class="chip"><i class="dot" style="background:var(--type-yellow)"></i>Beer</span>
+							<span class="chip"><i class="dot" style="background:var(--violet)"></i>Home</span>
+						</div>
+					</div>
+					<div class="field">
+						<label class="eyebrow">Date</label>
+						<div class="input bad"><span>14 Mar 2031</span><span class="muted">▾</span></div>
+						<div class="err">Pick a date that is not in the future.</div>
+					</div>
+					<div class="pill accent block" style="margin-top:auto;margin-bottom:20px">Save</div>
+				</div>
+			</div>
+			<p class="note">The backend returns a field and a code. The app places the translated message under that field.</p>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Recurring ───────────── -->
+<section class="group">
+	<span class="eyebrow">05 · Every month</span>
+	<h2>Recurring expenses</h2>
+	<p>Set once, counted every month. A recurring expense becomes a normal expense each month, which can then be changed for that month only.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">Recurring</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<h3 style="margin-top:14px">Every month</h3>
+					<div class="card orange" style="padding:10px 16px">
+						<div class="ledger total" style="border:0;margin:0;padding:4px 0"><span>Free each month</span><span class="dots"></span><span class="amt">€2,050.00</span></div>
+					</div>
+					<div class="eyebrow section-label">Usual income</div>
+					<div class="ledger"><span>Monthly income<span class="tag">Settings</span></span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+					<div class="eyebrow section-label">Monthly expenses</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--violet)"></i>Rent <span class="muted" style="font-size:12px">· 1st</span></span><span class="dots"></span><span class="amt">€950.00</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--violet)"></i>Electricity <span class="muted" style="font-size:12px">· 15th</span></span><span class="dots"></span><span class="amt">€85.00</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-green)"></i>Phone <span class="muted" style="font-size:12px">· 5th</span></span><span class="dots"></span><span class="amt">€25.00</span></div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-pink)"></i>Gym <span class="muted" style="font-size:12px">· 1st</span></span><span class="dots"></span><span class="amt">€90.00</span></div>
+					<div class="chips" style="margin-top:18px">
+						<span class="pill">+ Monthly expense</span>
+					</div>
+				</div>
+				<div class="dock"><span>Home</span><span>Month</span><span class="on">Recurring</span><span>Settings</span></div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Monthly expense · sheet</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<h3 style="margin-top:14px">Every month</h3>
+					<div class="eyebrow section-label">Monthly expenses</div>
+					<div class="ledger"><span>Rent</span><span class="dots"></span><span class="amt">€950.00</span></div>
+				</div>
+				<div class="dim"></div>
+				<div class="sheet">
+					<div class="grab"></div>
+					<h3 style="font-size:24px;font-weight:900;letter-spacing:-0.05em;margin-bottom:14px">Monthly expense</h3>
+					<div class="field"><label class="eyebrow">Name</label><div class="input">Electricity</div></div>
+					<div class="field"><label class="eyebrow">Amount</label><div class="input">€85.00</div></div>
+					<div class="field"><label class="eyebrow">Day of the month</label><div class="input"><span>15th</span><span class="muted">▾</span></div></div>
+					<div class="field">
+						<label class="eyebrow">Type</label>
+						<div class="chips">
+							<span class="chip on"><i class="dot" style="background:var(--violet)"></i>Home</span>
+							<span class="chip"><i class="dot" style="background:var(--orange)"></i>Food</span>
+							<span class="chip"><i class="dot" style="background:var(--line)"></i>Other</span>
+						</div>
+					</div>
+					<div class="pill accent block">Save</div>
+				</div>
+			</div>
+			<p class="note">Sheets are routes too, so a deep link can open one.</p>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Settings ───────────── -->
+<section class="group">
+	<span class="eyebrow">06 · Setup</span>
+	<h2>Settings, types and CSV</h2>
+	<p>Everything personal is here: language, when the month starts, your own expense types, the lock, and moving data in and out.</p>
+	<div class="row">
+
+		<div class="shot">
+			<span class="eyebrow">Settings</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<h3 style="margin-top:14px">Settings</h3>
+					<div class="eyebrow section-label">General</div>
+					<div class="list-row"><span>Language</span><span class="val">English ›</span></div>
+					<div class="list-row"><span>Monthly income</span><span class="val">€3,200.00 ›</span></div>
+					<div class="list-row"><span>Month starts on</span><span class="val">25th ›</span></div>
+					<div class="list-row"><span>Expense types</span><span class="val">6 ›</span></div>
+					<div class="eyebrow section-label">Security</div>
+					<div class="list-row"><span>App lock</span><span class="val">On · 1 min ›</span></div>
+					<div class="list-row"><span>Change password</span><span class="val">›</span></div>
+					<div class="eyebrow section-label">Data</div>
+					<div class="list-row"><span>Import and export CSV</span><span class="val">›</span></div>
+					<div class="list-row" style="border:0"><span>Sign out</span><span class="val">›</span></div>
+				</div>
+				<div class="dock"><span>Home</span><span>Month</span><span>Recurring</span><span class="on">Settings</span></div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Monthly income</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ Settings</span><span class="icon-btn">+</span></div>
+					<h3>Monthly income</h3>
+					<div class="card orange" style="padding:10px 16px">
+						<div class="ledger total" style="border:0;margin:0;padding:4px 0"><span>Every month</span><span class="dots"></span><span class="amt">€3,200.00</span></div>
+					</div>
+					<div class="eyebrow section-label">Sources</div>
+					<div class="list-row"><span>Salary</span><span class="val">€2,900.00 ›</span></div>
+					<div class="list-row"><span>Side job</span><span class="val">€300.00 ›</span></div>
+					<div class="pill" style="margin-top:18px;align-self:flex-start">+ Income source</div>
+					<p class="muted" style="font-size:13px;margin-top:14px">Every month starts with these. You can still change any of them for a single month.</p>
+				</div>
+			</div>
+			<p class="note">A new account has one source. More can be added for other income.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Expense types</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ Settings</span><span class="icon-btn">+</span></div>
+					<h3>Expense types</h3>
+					<div class="list-row"><span><i class="dot" style="background:var(--orange)"></i>Food</span><span class="val">42 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="val">17 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--violet)"></i>Home</span><span class="val">9 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--type-blue)"></i>Travel</span><span class="val">4 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--type-green)"></i>Phone</span><span class="val">3 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--line)"></i>Other <span class="tag">Built in</span></span><span class="val">11</span></div>
+				</div>
+			</div>
+			<p class="note">"Other" cannot be deleted. It receives the expenses of any type you delete.</p>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Delete a type · confirm</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ Settings</span></div>
+					<h3>Expense types</h3>
+					<div class="list-row"><span><i class="dot" style="background:var(--orange)"></i>Food</span><span class="val">42 ›</span></div>
+					<div class="list-row"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="val">17 ›</span></div>
+				</div>
+				<div class="dim"></div>
+				<div class="card" style="position:absolute;left:22px;right:22px;top:210px;box-shadow:var(--shadow)">
+					<h3 style="font-size:21px;font-weight:900;letter-spacing:-0.05em;margin-bottom:8px">Delete "Beer"?</h3>
+					<p style="font-size:14px;margin-bottom:16px">Its 17 expenses will move to "Other".</p>
+					<div style="display:flex;gap:8px;justify-content:flex-end">
+						<span class="pill">Cancel</span>
+						<span class="pill solid">Delete</span>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">Lock settings</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ Settings</span></div>
+					<h3>App lock</h3>
+					<div class="list-row"><span>Use a lock code</span><span class="chip on" style="padding:3px 12px">On</span></div>
+					<div class="list-row"><span>Face ID</span><span class="chip on" style="padding:3px 12px">On</span></div>
+					<div class="list-row"><span>Change code</span><span class="val">›</span></div>
+					<div class="eyebrow section-label">Lock after</div>
+					<div class="chips" style="margin-top:8px">
+						<span class="chip">Immediately</span>
+						<span class="chip on">1 min</span>
+						<span class="chip">5 min</span>
+						<span class="chip">15 min</span>
+					</div>
+					<p class="muted" style="font-size:13px;margin-top:14px">How long the app can stay in the background before it asks for the code again.</p>
+				</div>
+			</div>
+		</div>
+
+		<div class="shot">
+			<span class="eyebrow">CSV import · preview</span>
+			<div class="phone">
+				<div class="status"><span>9:41</span><span>●●●</span></div>
+				<div class="screen">
+					<div class="topbar"><span class="back">‹ CSV</span></div>
+					<h3>Check the import</h3>
+					<div class="card" style="box-shadow:none;padding:10px 14px">
+						<div class="ledger"><span>Ready to add</span><span class="dots"></span><span class="amt">128</span></div>
+						<div class="ledger"><span>Likely duplicates</span><span class="dots"></span><span class="amt">3</span></div>
+						<div class="ledger"><span>Cannot be read</span><span class="dots"></span><span class="amt" style="color:var(--danger)">2</span></div>
+					</div>
+					<div class="eyebrow section-label">Problems</div>
+					<div class="list-row" style="align-items:flex-start"><span><b>Row 14</b><br><span class="err" style="margin:0">The amount is not a number.</span></span></div>
+					<div class="list-row" style="align-items:flex-start;border:0"><span><b>Row 77</b><br><span class="err" style="margin:0">The date is not in the format 2026-01-31.</span></span></div>
+					<div class="pill accent block" style="margin-top:auto;margin-bottom:20px">Add 128 expenses</div>
+				</div>
+			</div>
+			<p class="note">Nothing is saved until this is confirmed.</p>
+		</div>
+
+	</div>
+</section>
+
+<!-- ───────────── Reference ───────────── -->
+<section class="group">
+	<span class="eyebrow">07 · Reference</span>
+	<h2>Movement and tokens</h2>
+	<p>How screens move between each other, and the values every screen above is drawn from.</p>
+	<div class="ref">
+		<div class="card">
+			<h3>Transitions</h3>
+			<table>
+				<tr><td>Forward</td><td>New screen slides in from the right</td></tr>
+				<tr><td>Back</td><td>Current screen slides out to the right</td></tr>
+				<tr><td>Tab switch</td><td>Cross-fade, no slide</td></tr>
+				<tr><td>Sheet</td><td>Rises from the bottom</td></tr>
+				<tr><td>Sign-in or unlock</td><td>Fade</td></tr>
+				<tr><td>Reduced motion</td><td>Every one becomes a short fade</td></tr>
+			</table>
+		</div>
+		<div class="card">
+			<h3>Navigation</h3>
+			<table>
+				<tr><td>Tabs</td><td>Home, Month, Recurring, Settings, in a floating dock</td></tr>
+				<tr><td>Pushed</td><td>New expense, edit expense, types, lock settings, CSV</td></tr>
+				<tr><td>Sheets</td><td>Income for a month, monthly expense, type</td></tr>
+				<tr><td>Covers</td><td>Lock</td></tr>
+			</table>
+		</div>
+		<div class="card">
+			<h3>Colour</h3>
+			<div class="sw-row">
+				<div class="sw"><i style="background:var(--paper)"></i>paper</div>
+				<div class="sw"><i style="background:var(--ink)"></i>ink</div>
+				<div class="sw"><i style="background:var(--muted)"></i>muted</div>
+				<div class="sw"><i style="background:var(--line)"></i>line</div>
+				<div class="sw"><i style="background:var(--orange)"></i>orange</div>
+				<div class="sw"><i style="background:var(--orange-light)"></i>orange-light</div>
+				<div class="sw"><i style="background:var(--violet)"></i>violet</div>
+				<div class="sw"><i style="background:var(--violet-light)"></i>violet-light</div>
+			</div>
+			<p class="muted" style="font-size:13px;margin:14px 0 8px">New for this app, not in the portfolio:</p>
+			<div class="sw-row">
+				<div class="sw"><i style="background:var(--danger)"></i>danger</div>
+				<div class="sw"><i style="background:var(--type-green)"></i>type-green</div>
+				<div class="sw"><i style="background:var(--type-blue)"></i>type-blue</div>
+				<div class="sw"><i style="background:var(--type-yellow)"></i>type-yellow</div>
+				<div class="sw"><i style="background:var(--type-pink)"></i>type-pink</div>
+			</div>
+		</div>
+	</div>
+</section>
+
+</div>
+</body>
+</html>

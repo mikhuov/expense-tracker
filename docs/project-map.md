@@ -1,0 +1,51 @@
+# Project map
+
+Directory level only. Paths under `app/` share the package
+`io.github.mikhuov.expenses`.
+
+```
+design/
+  tokens.json           source of every colour, space, radius, size and duration
+  app-ui-draft.html     static sketch of every planned screen
+translations/
+  en.json, fi.json      bundled text; en.json defines the keys
+docs/
+  architecture.md       how the app is built and why
+  project-map.md        this file
+app/
+  build.gradle.kts      the two generator tasks
+  gradle/libs.versions.toml   every version number
+  core/                 shared Kotlin, no UI
+    api/                ApiResult, field errors, error code to message key
+    routing/            Route, MainTab, Navigator, NavigationState
+    session/            SessionState, SessionManager, AuthProvider, the fake
+    i18n/               Translator, Strings, generated keys and bundled text
+    format/             money and date formatting
+    home/               Home wire types, HomeApi, the fake
+  features/             shared Kotlin, one screen model per feature, no UI
+    app/                AppGraph, SessionGraph, RootState (the composition root)
+    signin/ home/ settings/
+  androidApp/           Compose
+    design/             generated Tokens, text styles, components, layout
+    screens/            one file per screen
+    App.kt              root, shell, route registry, transitions
+  iosApp/               SwiftUI
+    project.yml         source of the Xcode project (the .xcodeproj is generated)
+    build-shared.sh     builds the Kotlin framework during an Xcode build
+    Sources/Design/     generated Tokens, text styles, components
+    Sources/Screens/    one file per screen
+    Sources/MainShell.swift   shell, route registry
+    Sources/Support/    FlowView (observes a Kotlin flow), Localizer
+```
+
+Not created yet: `supabase/` (migrations, functions, database tests).
+
+## Where a new thing goes
+
+| Adding | Goes in |
+|---|---|
+| A screen | Model and state in `features/<name>/`, a route in `core/routing/Route.kt`, a view in `androidApp/screens/` and `iosApp/Sources/Screens/`, a case in both route registries |
+| Data for a screen | Wire types, an API interface and its fake in `core/<name>/`; wired in `features/app/AppGraph.kt` |
+| A component | Both `design/Components` files, same name and parameters |
+| A colour or size | `design/tokens.json`, then regenerate |
+| Visible text | Every file in `translations/`, then regenerate |
