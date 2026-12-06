@@ -1,5 +1,7 @@
 package io.github.mikhuov.expenses.features.app
 
+import io.github.mikhuov.expenses.core.config.BackendConfig
+import io.github.mikhuov.expenses.core.config.configuredBackend
 import io.github.mikhuov.expenses.core.home.FakeHomeApi
 import io.github.mikhuov.expenses.core.home.HomeApi
 import io.github.mikhuov.expenses.core.i18n.AppLocale
@@ -9,6 +11,7 @@ import io.github.mikhuov.expenses.core.session.AuthProvider
 import io.github.mikhuov.expenses.core.session.FakeAuthProvider
 import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.session.SessionState
+import io.github.mikhuov.expenses.core.session.SupabaseAuthProvider
 import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
 import io.github.mikhuov.expenses.features.signin.SignInModel
@@ -20,15 +23,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-enum class AppEnvironment { Fake }
-
-class FakeOptions(val signedInEmail: String? = null)
+class FakeOptions(val signedInEmail: String? = null, val forceFake: Boolean = false) {
+    internal val usesFake: Boolean get() = forceFake || signedInEmail != null
+}
 
 internal class Services(val authProvider: AuthProvider, val homeApi: HomeApi)
 
-internal fun servicesFor(environment: AppEnvironment, fakeOptions: FakeOptions): Services = when (environment) {
-    AppEnvironment.Fake -> Services(
-        authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
+internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions): Services {
+    if (backend == null || fakeOptions.usesFake) {
+        return Services(
+            authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
+            homeApi = FakeHomeApi(),
+        )
+    }
+    return Services(
+        authProvider = SupabaseAuthProvider(backend),
         homeApi = FakeHomeApi(),
     )
 }
@@ -56,11 +65,9 @@ class SessionGraph internal constructor(
     }
 }
 
-class AppGraph(languageCode: String, environment: AppEnvironment, fakeOptions: FakeOptions) {
-    constructor(languageCode: String, fakeOptions: FakeOptions) : this(languageCode, AppEnvironment.Fake, fakeOptions)
-
+class AppGraph(languageCode: String, fakeOptions: FakeOptions) {
     private val scope = MainScope()
-    private val services = servicesFor(environment, fakeOptions)
+    private val services = servicesFor(configuredBackend(), fakeOptions)
     private val session = SessionManager(services.authProvider, scope)
     private var sessionGraph: SessionGraph? = null
 

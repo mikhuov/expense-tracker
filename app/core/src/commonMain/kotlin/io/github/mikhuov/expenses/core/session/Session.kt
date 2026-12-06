@@ -40,8 +40,8 @@ class SessionManager(private val authProvider: AuthProvider, scope: CoroutineSco
         }
 
     suspend fun signOut() {
-        authProvider.signOut()
         mutableState.value = SessionState.SignedOut
+        authProvider.signOut()
     }
 
     private fun signedInOrOut(user: AuthUser?): SessionState =

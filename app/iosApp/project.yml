@@ -28,6 +28,8 @@ targets:
           - libre_franklin_bold.ttf
           - libre_franklin_black.ttf
           - jetbrains_mono_regular.ttf
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.mikhuov.expenses
