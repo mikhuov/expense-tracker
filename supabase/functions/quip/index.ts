@@ -11,15 +11,22 @@ type Facts = {
   type: string;
   this_month_euros: number;
   usual_euros: number;
+  difference_euros: number;
   percent_above_usual: number;
 };
 
 type Locale = "en" | "fi";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+const DEFAULT_MODEL = "openai/gpt-oss-120b";
 const MODEL_TIMEOUT_MS = 8000;
+// The default is a reasoning model: its thinking counts against the output limit.
+const MAX_OUTPUT_TOKENS = 600;
 const MAX_QUIP_LENGTH = 200;
+const NARROW_SPACES = /[\u2009\u202f]/g;
+const NO_BREAK_SPACE = "\u00a0";
+const REASONING_MODEL_PREFIX = "openai/gpt-oss";
+const NUMBER_WITH_UNIT = /(\d+(?:[.,]\d+)?)(\s*(?:%|percent|prosent))?/gi;
 const CENTS_PER_EURO = 100;
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", fi: "Finnish" };
 
@@ -39,6 +46,7 @@ function toFacts(finding: Finding): Facts {
     type: finding.type,
     this_month_euros: thisMonth,
     usual_euros: usual,
+    difference_euros: Math.abs(thisMonth - usual),
     percent_above_usual: percent,
   };
 }
@@ -50,33 +58,38 @@ function templateQuip(facts: Facts, locale: Locale): string {
   return `${facts.type} is at ${facts.this_month_euros} € this month. Your usual is ${facts.usual_euros} €.`;
 }
 
-// The model may only repeat numbers it was given, so a made-up figure never reaches the app.
+// The model may only repeat numbers it was given, each with its own unit, so a made-up figure never reaches the app.
 function usesOnlyGivenNumbers(quip: string, facts: Facts): boolean {
-  const allowed = new Set([
+  const amounts = new Set([
     String(facts.this_month_euros),
     String(facts.usual_euros),
-    String(Math.abs(facts.percent_above_usual)),
+    String(facts.difference_euros),
   ]);
-  const mentioned = quip.match(/\d+(?:[.,]\d+)?/g) ?? [];
-  return mentioned.every((number) => allowed.has(number));
+  const percent = String(Math.abs(facts.percent_above_usual));
+  return [...quip.matchAll(NUMBER_WITH_UNIT)].every(([, number, percentSign]) =>
+    percentSign ? number === percent : amounts.has(number)
+  );
 }
 
 async function askModel(facts: Facts, locale: Locale, apiKey: string): Promise<string | null> {
   const instructions = [
-    "You write one short, dry, friendly remark for a personal expense tracker.",
+    "You are the dry-witted face in a personal expense tracker, teasing a friend about their spending.",
     `Write in ${LANGUAGE_NAMES[locale]}.`,
-    "One sentence, at most 25 words. Amounts are in euros.",
-    "Use only numbers that appear in the facts. Do not give advice.",
+    "One sentence, at most 25 words, with a light joke in it. Amounts are in euros.",
+    "Mention at most two numbers, and only numbers that appear in the facts. Do not give advice.",
     'Reply as JSON: {"quip": "..."}.',
   ].join(" ");
   try {
+    const model = Deno.env.get("GROQ_MODEL") ?? DEFAULT_MODEL;
+    const reasoning = model.startsWith(REASONING_MODEL_PREFIX) ? { reasoning_effort: "low" } : {};
     const response = await fetch(GROQ_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
       body: JSON.stringify({
-        model: Deno.env.get("GROQ_MODEL") ?? DEFAULT_MODEL,
-        max_tokens: 120,
+        model,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        ...reasoning,
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: instructions },
@@ -90,7 +103,7 @@ async function askModel(facts: Facts, locale: Locale, apiKey: string): Promise<s
     }
     const completion = await response.json();
     const quip = JSON.parse(completion.choices[0].message.content).quip;
-    return typeof quip === "string" ? quip.trim() : null;
+    return typeof quip === "string" ? quip.replace(NARROW_SPACES, NO_BREAK_SPACE).trim() : null;
   } catch (error) {
     console.error("model_request_failed", error instanceof Error ? error.name : "unknown");
     return null;
