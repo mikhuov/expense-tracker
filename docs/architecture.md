@@ -88,7 +88,14 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
   frame to draw about thirty times a second. Both platforms only draw that
   frame, so timing and motion cannot differ between them.
 - It runs only while Home is the visible screen with no sheet open.
-- Quips come from `InsightsApi`. Today that is a fake with seeded lines.
+- Quips come from `InsightsApi`. The fake hands out seeded lines in turn. The
+  Supabase version calls the `quip` Edge Function, which returns one quip per
+  user, day and language.
+- The function gets the facts from the database, asks a hosted model to word
+  them, and keeps the answer only if every number in it was in the facts.
+  Otherwise, or without a model key, it saves a plain templated sentence.
+- The face says each quip once and then stays quiet for a while, so the
+  function is not called every few seconds.
 
 ## Kotlin to Swift
 

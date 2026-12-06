@@ -1,6 +1,7 @@
 package io.github.mikhuov.expenses.features.mascot
 
 import io.github.mikhuov.expenses.core.api.ApiResult
+import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.insights.InsightsApi
 import io.github.mikhuov.expenses.core.insights.Quip
 import io.github.mikhuov.expenses.core.mascot.MascotArt
@@ -21,6 +22,7 @@ const val MASCOT_GAP_MS = 10_000L
 const val MASCOT_BUBBLE_MS = 10_000L
 const val MASCOT_CHARACTER_MS = 38L
 const val MASCOT_HOLD_MS = 3_000L
+const val MASCOT_QUIET_MS = 600_000L
 private const val FRAME_MS = 33L
 private const val TALK_STEP_MS = 115L
 private const val BLINK_EVERY_MS = 3_400L
@@ -35,10 +37,15 @@ data class MascotState(
     val frame: MascotFrame = MascotArt.angledFrame(mouthOpen = 0f, blink = 0f),
 )
 
-class MascotModel(private val api: InsightsApi, isOnHome: Flow<Boolean>, scope: CoroutineScope) {
+class MascotModel(
+    private val api: InsightsApi,
+    isOnHome: Flow<Boolean>,
+    private val locale: () -> AppLocale,
+    scope: CoroutineScope,
+) {
     private val mutableState = MutableStateFlow(MascotState())
     val state: StateFlow<MascotState> = mutableState.asStateFlow()
-    private var shownCount = 0
+    private val saidQuipIds = mutableSetOf<String>()
     private var clockMs = 0L
     private var skipTyping = false
 
@@ -61,23 +68,31 @@ class MascotModel(private val api: InsightsApi, isOnHome: Flow<Boolean>, scope: 
     }
 
     private suspend fun liveOnHome() {
-        val quips = loadQuips()
         mutableState.update { it.copy(faceVisible = true) }
+        var waitMs = MASCOT_GAP_MS
         try {
             while (true) {
-                idle(MASCOT_GAP_MS)
-                if (quips.isEmpty()) continue
-                say(quips[shownCount % quips.size])
-                shownCount += 1
+                idle(waitMs)
+                val quip = newQuip()
+                if (quip == null) {
+                    waitMs = MASCOT_QUIET_MS
+                    continue
+                }
+                say(quip)
+                waitMs = MASCOT_GAP_MS
             }
         } finally {
             leave()
         }
     }
 
-    private suspend fun loadQuips(): List<Quip> = when (val result = api.quips()) {
-        is ApiResult.Success -> result.value
-        is ApiResult.Refused, ApiResult.Unavailable -> emptyList()
+    private suspend fun newQuip(): Quip? {
+        val quip = when (val result = api.nextQuip(locale())) {
+            is ApiResult.Success -> result.value
+            is ApiResult.Refused, ApiResult.Unavailable -> null
+        }
+        if (quip == null || !saidQuipIds.add(quip.id)) return null
+        return quip
     }
 
     private suspend fun idle(durationMs: Long) {

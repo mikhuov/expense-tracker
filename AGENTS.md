@@ -2,8 +2,8 @@
 
 Personal expense tracker. Kotlin Multiplatform core, native UI on each
 platform (Compose on Android, SwiftUI on iOS), Supabase as the whole backend.
-Sign-in can run against Supabase; every other feature still runs on an
-in-memory fake.
+Sign-in and the talking face's quips can run against Supabase; every other
+feature still runs on an in-memory fake.
 
 Read on demand, not every task:
 
@@ -125,6 +125,7 @@ Run from the repository root. The local stack needs a running Docker.
 | `npx supabase migration new <name>` | Creates a migration file |
 | `npx supabase migration up` | Applies new migrations locally |
 | `npx supabase test db` | Runs the database tests |
+| `npx supabase functions serve` | Runs the Edge Functions locally |
 
 - The app uses Supabase only when `app/local.properties` has `supabase.url`
   and `supabase.publishableKey`. Without them, or when launched with the
@@ -134,3 +135,8 @@ Run from the repository root. The local stack needs a running Docker.
 - Schema changes go through migration files only. Every table has row-level
   security, and the app writes only through database functions.
 - Never put the secret key or the database password in the app or the repo.
+- Keys for outside services live only in Edge Function secrets. Locally that
+  is `supabase/functions/.env`, which is ignored by git. The `quip` function
+  reads `GROQ_API_KEY` from it and falls back to a plain sentence without it.
+- An Edge Function answers a refusal in the same shape as the rest of the
+  backend: a `code` and an `errors` list, never display text.
