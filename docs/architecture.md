@@ -70,9 +70,25 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 
 ## Design system
 
-- `design/tokens.json` generates `Tokens` for Kotlin and Swift.
+- `design/tokens.json` generates `Tokens` and `TextStyles` for Kotlin and
+  Swift: colours, spacing, sizes, fonts and every text style.
+- The font files live once in `design/res/font`. Android reads the folder as
+  resources; the iOS project bundles the same files.
 - Components are implemented once per platform with the same names and
   parameters. Screens are built only from components and tokens.
+- Neither app shows native default chrome. iOS hides the navigation bar and
+  uses the same `BackButton` as Android; the swipe-back gesture is kept.
+
+## The talking face
+
+- The face is curve data in shared Kotlin (`core/mascot`), taken from the
+  original drawings. The four mouth shapes share one structure, so the shared
+  code blends between them and squashes the eyes for a blink.
+- `MascotModel` decides when the face shows, which quip it says and emits the
+  frame to draw about thirty times a second. Both platforms only draw that
+  frame, so timing and motion cannot differ between them.
+- It runs only while Home is the visible screen with no sheet open.
+- Quips come from `InsightsApi`. Today that is a fake with seeded lines.
 
 ## Kotlin to Swift
 

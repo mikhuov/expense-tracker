@@ -10,6 +10,7 @@ import io.github.mikhuov.expenses.features.app.FakeOptions
 import java.util.Locale
 
 private const val EXTRA_FAKE_SIGNED_IN_EMAIL = "fakeSignedInEmail"
+private const val EXTRA_FAKE_BACKEND = "fakeBackend"
 
 class ExpensesApplication : Application() {
     private var createdGraph: AppGraph? = null
@@ -22,7 +23,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val fakeOptions = FakeOptions(signedInEmail = intent.getStringExtra(EXTRA_FAKE_SIGNED_IN_EMAIL))
+        val fakeOptions = FakeOptions(
+            signedInEmail = intent.getStringExtra(EXTRA_FAKE_SIGNED_IN_EMAIL),
+            forceFake = intent.getBooleanExtra(EXTRA_FAKE_BACKEND, false),
+        )
         val appGraph = (application as ExpensesApplication).appGraph(fakeOptions)
         setContent { ExpensesRoot(appGraph) }
     }

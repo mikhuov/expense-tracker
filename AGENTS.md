@@ -2,7 +2,8 @@
 
 Personal expense tracker. Kotlin Multiplatform core, native UI on each
 platform (Compose on Android, SwiftUI on iOS), Supabase as the whole backend.
-The app currently runs on an in-memory fake; no backend exists yet.
+Sign-in can run against Supabase; every other feature still runs on an
+in-memory fake.
 
 Read on demand, not every task:
 
@@ -19,8 +20,6 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   renders state and sends events. No logic in views.
 - **Every screen exists on both platforms.** A route, component or screen
   changes on Android and iOS in the same change.
-- **Tokens, not literals.** Feature code uses the design system components
-  and `Tokens`. Raw colours, font sizes and paddings live only in `design/`.
 - **Text comes from translations.** Add the key to every file in
   `translations/`, then run `generateTranslations`. No hard-coded copy.
 - **Never edit generated files** (`Tokens.kt`, `Tokens.swift`,
@@ -34,6 +33,64 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
   markdown here is this file, `CLAUDE.md` and the two files under `docs/`.
+
+## UI: one design system, two implementations
+
+The two apps must look the same. Follow this pattern every time; do not
+improvise per platform.
+
+**Where things are allowed**
+
+| Code | Android | iOS |
+|---|---|---|
+| Design system | `androidApp/.../design/` | `iosApp/Sources/Design/` |
+| Screens and shell | everything else | everything else |
+
+**In a screen or shell file, use only**
+
+- Design system components (`DisplayText`, `PillButton`, `LedgerRow` ...).
+- Layout containers: `Row`, `Column`, `Box`, `Spacer` on Android; `HStack`,
+  `VStack`, `ZStack`, `Spacer` on iOS.
+- `Tokens` for every space, size and colour.
+
+**In a screen or shell file, never use**
+
+- Android: `BasicText`, `BasicTextField`, `Color(...)`, `TextStyle`, font
+  classes, shapes, number literals with `.dp` or `.sp`, anything from Material.
+- iOS: `Text`, `Button`, `TextField`, `SecureField`, `.font`,
+  `.foregroundStyle`, `Color`, shapes, number literals in `padding`, `frame`
+  or `spacing`.
+- Native default chrome on either platform: navigation bar, toolbar, system
+  back button, system tab bar, Material components. Back is `BackButton`,
+  a title is `DisplayText` or `TitleText`, tabs are `TabDock`.
+
+**When a screen needs something that does not exist**
+
+1. Add a colour, size, font or text style to `design/tokens.json` and
+   regenerate. Never define one in platform code.
+2. Add the component to both design system folders, with the same name and
+   the same parameters, before using it in a screen.
+3. Then use it in both screens.
+
+**Tappable things**
+
+- Anything the user can tap is a design system component. Never attach a
+  tap handler to a bare view in a screen.
+- Every such component shrinks on press, using `pressScale` and `pressMs`
+  from the tokens. Raised buttons (the ones with the hard shadow) also give
+  a haptic tap on press. A new tappable component gets both the same way.
+
+**Keeping the platforms identical**
+
+- A component has the same name, parameters, defaults and visual result on
+  both platforms. Changing one side means changing the other in the same
+  change.
+- A screen has the same file name on both platforms (`HomeScreen.kt`,
+  `HomeScreen.swift`) and lists the same elements in the same order.
+- Fonts are the files in `design/res/font`, used by both apps. System fonts
+  are never used.
+- A visual change is finished only after looking at Android and iOS side by
+  side and finding no difference in font, spacing, colour or shape.
 
 ## Commands
 
@@ -57,3 +114,23 @@ Start signed in, skipping the sign-in screen:
 - iOS: `xcrun simctl launch <simulator id> io.github.mikhuov.expenses -fakeSignedInEmail demo@example.com`
 
 In the fake, the password `wrongpassword` is refused; any other is accepted.
+
+## Supabase
+
+Run from the repository root. The local stack needs a running Docker.
+
+| Command | What it does |
+|---|---|
+| `npx supabase start` | Starts the local stack and prints its URL and keys |
+| `npx supabase migration new <name>` | Creates a migration file |
+| `npx supabase migration up` | Applies new migrations locally |
+| `npx supabase test db` | Runs the database tests |
+
+- The app uses Supabase only when `app/local.properties` has `supabase.url`
+  and `supabase.publishableKey`. Without them, or when launched with the
+  fake options above, it uses the fake.
+- For the local stack on an Android emulator, run
+  `adb reverse tcp:54321 tcp:54321` once per emulator start.
+- Schema changes go through migration files only. Every table has row-level
+  security, and the app writes only through database functions.
+- Never put the secret key or the database password in the app or the repo.

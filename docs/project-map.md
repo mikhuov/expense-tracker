@@ -5,7 +5,9 @@ Directory level only. Paths under `app/` share the package
 
 ```
 design/
-  tokens.json           source of every colour, space, radius, size and duration
+  tokens.json           source of every colour, space, size, font and text style
+  res/font/             the font files, used by both apps
+  OFL-*.txt             the font licences
   app-ui-draft.html     static sketch of every planned screen
 translations/
   en.json, fi.json      bundled text; en.json defines the keys
@@ -22,9 +24,12 @@ app/
     i18n/               Translator, Strings, generated keys and bundled text
     format/             money and date formatting
     home/               Home wire types, HomeApi, the fake
+    insights/           quips: InsightsApi and the fake
+    mascot/             the talking face as curve data, mouth blending, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
     signin/ home/ settings/
+    mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout
     screens/            one file per screen
@@ -35,10 +40,13 @@ app/
     Sources/Design/     generated Tokens, text styles, components
     Sources/Screens/    one file per screen
     Sources/MainShell.swift   shell, route registry
-    Sources/Support/    FlowView (observes a Kotlin flow), Localizer
+    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back
 ```
 
-Not created yet: `supabase/` (migrations, functions, database tests).
+supabase/
+  config.jsonc          local stack settings
+  migrations/           schema changes, one file each
+  tests/                database tests
 
 ## Where a new thing goes
 

@@ -11,6 +11,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -28,6 +29,7 @@ import io.github.mikhuov.expenses.core.routing.MainTab
 import io.github.mikhuov.expenses.core.routing.NavigationDirection
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.design.DockItem
+import io.github.mikhuov.expenses.design.MascotOverlay
 import io.github.mikhuov.expenses.design.SheetHost
 import io.github.mikhuov.expenses.design.TabDock
 import io.github.mikhuov.expenses.design.Tokens
@@ -57,7 +59,7 @@ fun ExpensesRoot(appGraph: AppGraph) {
     val fade = tween<Float>(Tokens.Motion.DurationMs)
 
     CompositionLocalProvider(LocalStrings provides strings) {
-        Box(modifier = Modifier.fillMaxSize().background(Tokens.Colors.Paper).safeDrawingPadding()) {
+        Box(modifier = Modifier.fillMaxSize().background(Tokens.Colors.Paper)) {
             AnimatedContent(
                 targetState = root,
                 contentKey = ::rootKey,
@@ -65,8 +67,8 @@ fun ExpensesRoot(appGraph: AppGraph) {
                 label = "root",
             ) { state ->
                 when (state) {
-                    RootState.Booting -> BootScreen()
-                    is RootState.SignedOut -> SignInScreen(state.signIn)
+                    RootState.Booting -> SafeArea { BootScreen() }
+                    is RootState.SignedOut -> SafeArea { SignInScreen(state.signIn) }
                     is RootState.SignedIn -> MainShell(state.graph)
                 }
             }
@@ -87,26 +89,55 @@ private fun MainShell(graph: SessionGraph) {
     BackHandler(enabled = navigation.canGoBack) { navigator.back() }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AnimatedContent(
-            targetState = navigation.current,
-            transitionSpec = { transitionFor(navigation.direction) },
-            modifier = Modifier.fillMaxSize(),
-            label = "route",
-        ) { route ->
-            RouteContent(route, graph)
+        SafeArea {
+            AnimatedContent(
+                targetState = navigation.current,
+                transitionSpec = { transitionFor(navigation.direction) },
+                modifier = Modifier.fillMaxSize(),
+                label = "route",
+            ) { route ->
+                RouteContent(route, graph)
+            }
+            TabDock(
+                items = MainTab.entries.map { tab ->
+                    DockItem(label = t(tab.labelKey()), selected = tab == navigation.tab, onClick = { navigator.selectTab(tab) })
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
+            )
         }
-        TabDock(
-            items = MainTab.entries.map { tab ->
-                DockItem(label = t(tab.labelKey()), selected = tab == navigation.tab, onClick = { navigator.selectTab(tab) })
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
-        )
+        SafeArea {
+            MascotHost(
+                graph = graph,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = Tokens.Space.L, end = Tokens.Space.L, bottom = Tokens.Size.Control + Tokens.Space.Xl),
+            )
+        }
         SheetHost(sheet = navigation.sheet, onDismiss = navigator::dismissSheet) { route ->
             RouteContent(route, graph)
         }
     }
+}
+
+@Composable
+private fun MascotHost(graph: SessionGraph, modifier: Modifier = Modifier) {
+    val mascot by graph.mascot.state.collectAsState()
+    MascotOverlay(
+        faceVisible = mascot.faceVisible,
+        bubbleVisible = mascot.bubbleVisible,
+        text = mascot.text,
+        shownCharacters = mascot.shownCharacters,
+        frame = mascot.frame,
+        onTap = graph.mascot::onTap,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SafeArea(content: @Composable BoxScope.() -> Unit) {
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding(), content = content)
 }
 
 @Composable

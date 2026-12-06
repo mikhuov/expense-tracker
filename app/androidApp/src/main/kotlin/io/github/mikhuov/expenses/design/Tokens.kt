@@ -2,8 +2,13 @@
 package io.github.mikhuov.expenses.design
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import io.github.mikhuov.expenses.R
 
 object Tokens {
     object Colors {
@@ -53,16 +58,66 @@ object Tokens {
         val Control = 48.dp
         val TypeName = 76.dp
         val TypeAmount = 96.dp
-    }
-    object FontSize {
-        val Eyebrow = 11.sp
-        val Small = 13.sp
-        val Body = 15.sp
-        val Title = 24.sp
-        val Display = 44.sp
+        val Mascot = 92.dp
+        val Bubble = 230.dp
+        val BubbleTail = 12.dp
     }
     object Motion {
         const val DurationMs = 180
         const val SlideMs = 280
+        const val PressMs = 110
+        const val PressScale = 0.88
     }
+}
+
+object Fonts {
+    val SansRegular = FontFamily(Font(R.font.libre_franklin_regular))
+    val SansBold = FontFamily(Font(R.font.libre_franklin_bold))
+    val SansBlack = FontFamily(Font(R.font.libre_franklin_black))
+    val MonoRegular = FontFamily(Font(R.font.jetbrains_mono_regular))
+}
+
+object TextStyles {
+    val Display = TextStyle(
+        fontFamily = Fonts.SansBlack,
+        fontSize = 44.sp,
+        letterSpacing = (-0.04).em,
+        color = Tokens.Colors.Ink,
+    )
+    val Title = TextStyle(
+        fontFamily = Fonts.SansBlack,
+        fontSize = 24.sp,
+        letterSpacing = (-0.03).em,
+        color = Tokens.Colors.Ink,
+    )
+    val Body = TextStyle(
+        fontFamily = Fonts.SansRegular,
+        fontSize = 15.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val BodyStrong = TextStyle(
+        fontFamily = Fonts.SansBold,
+        fontSize = 15.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val Small = TextStyle(
+        fontFamily = Fonts.SansRegular,
+        fontSize = 13.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Muted,
+    )
+    val Amount = TextStyle(
+        fontFamily = Fonts.MonoRegular,
+        fontSize = 13.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val Eyebrow = TextStyle(
+        fontFamily = Fonts.MonoRegular,
+        fontSize = 11.sp,
+        letterSpacing = (0.1).em,
+        color = Tokens.Colors.Muted,
+    )
 }

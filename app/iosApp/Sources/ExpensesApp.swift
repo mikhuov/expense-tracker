@@ -18,7 +18,10 @@ struct ExpensesApp: App {
 enum LaunchArguments {
     static var fakeOptions: FakeOptions {
         let defaults = UserDefaults.standard
-        return FakeOptions(signedInEmail: defaults.string(forKey: "fakeSignedInEmail"))
+        return FakeOptions(
+            signedInEmail: defaults.string(forKey: "fakeSignedInEmail"),
+            forceFake: defaults.bool(forKey: "fakeBackend")
+        )
     }
 }
 

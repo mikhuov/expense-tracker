@@ -1,8 +1,13 @@
 package io.github.mikhuov.expenses.design
 
+import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -20,6 +25,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,6 +61,26 @@ fun Modifier.hardShadow(offset: Dp, radius: Dp, color: Color = Tokens.Colors.Ink
         size = size,
         cornerRadius = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2)),
     )
+}
+
+private class PressState(val interactionSource: MutableInteractionSource, val scale: Float)
+
+@Composable
+private fun rememberPressState(haptic: Boolean): PressState {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val view = LocalView.current
+    LaunchedEffect(pressed) {
+        if (pressed && haptic) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+    }
+    val target = if (pressed) Tokens.Motion.PressScale.toFloat() else 1f
+    val scale by animateFloatAsState(targetValue = target, animationSpec = tween(Tokens.Motion.PressMs), label = "press")
+    return PressState(interactionSource, scale)
+}
+
+private fun Modifier.pressScale(state: PressState): Modifier = graphicsLayer {
+    scaleX = state.scale
+    scaleY = state.scale
 }
 
 fun TypeColour.toColor(): Color = when (this) {
@@ -101,21 +131,35 @@ fun PillButton(
         else -> Tokens.Colors.Ink
     }
     val borderColor = if (enabled) Tokens.Colors.Ink else Tokens.Colors.Line
-    val shadow = if (enabled && variant == PillVariant.Accent) Tokens.Shadow.Small else 0.dp
+    val isRaised = enabled && variant == PillVariant.Accent
+    val shadow = if (isRaised) Tokens.Shadow.Small else 0.dp
+    val press = rememberPressState(haptic = isRaised)
 
     Box(
         modifier = modifier
+            .pressScale(press)
             .hardShadow(shadow, Tokens.Radius.Pill)
             .background(background, PillShape)
             .border(Tokens.Border.Regular, borderColor, PillShape)
             .clip(PillShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = press.interactionSource,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
             .heightIn(min = Tokens.Size.Control)
             .padding(horizontal = Tokens.Space.L),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text = label, style = TextStyles.BodyStrong.copy(color = contentColor))
     }
+}
+
+@Composable
+fun BackButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    PillButton(label = label, onClick = onClick, modifier = modifier)
 }
 
 @Composable
@@ -259,12 +303,19 @@ fun TabDock(items: List<DockItem>, modifier: Modifier = Modifier) {
         items.forEach { item ->
             val background = if (item.selected) Tokens.Colors.Ink else Tokens.Colors.Paper
             val contentColor = if (item.selected) Tokens.Colors.Paper else Tokens.Colors.Ink
+            val press = rememberPressState(haptic = false)
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .pressScale(press)
                     .clip(PillShape)
                     .background(background)
-                    .clickable(role = Role.Tab, onClick = item.onClick)
+                    .clickable(
+                        interactionSource = press.interactionSource,
+                        indication = null,
+                        role = Role.Tab,
+                        onClick = item.onClick,
+                    )
                     .padding(vertical = Tokens.Space.S),
                 contentAlignment = Alignment.Center,
             ) {

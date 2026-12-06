@@ -12,6 +12,17 @@ extension View {
     }
 }
 
+private let sheetHeightFraction = 0.85
+
+extension View {
+    func sheetSurface() -> some View {
+        presentationDetents([.fraction(sheetHeightFraction)])
+            .presentationCornerRadius(Tokens.Radius.card)
+            .presentationBackground(Tokens.Colors.paper)
+            .presentationDragIndicator(.hidden)
+    }
+}
+
 extension TypeColour {
     var color: Color {
         switch self {
@@ -44,11 +55,16 @@ enum PillVariant {
     case outline, solid, accent
 }
 
-private let pressedOpacity = 0.8
+private struct PressableButtonStyle: ButtonStyle {
+    let haptic: Bool
 
-private struct UndimmedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? pressedOpacity : 1)
+        configuration.label
+            .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
+            .animation(.easeOut(duration: Tokens.Motion.pressMs / 1000), value: configuration.isPressed)
+            .sensoryFeedback(.impact(weight: .medium), trigger: configuration.isPressed) { _, isPressed in
+                haptic && isPressed
+            }
     }
 }
 
@@ -62,15 +78,18 @@ struct PillButton: View {
     var body: some View {
         Button(action: action) {
             Text(label)
-                .font(TextStyles.bodyStrong)
-                .foregroundStyle(contentColor)
+                .textStyle(TextStyles.bodyStrong, color: contentColor)
                 .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: Tokens.Size.control)
                 .padding(.horizontal, Tokens.Space.l)
                 .surface(Capsule(), fill: fillColor, border: enabled ? Tokens.Colors.ink : Tokens.Colors.line)
-                .hardShadow(Capsule(), offset: enabled && variant == .accent ? Tokens.Shadow.small : 0)
+                .hardShadow(Capsule(), offset: isRaised ? Tokens.Shadow.small : 0)
         }
-        .buttonStyle(UndimmedButtonStyle())
+        .buttonStyle(PressableButtonStyle(haptic: isRaised))
         .disabled(!enabled)
+    }
+
+    private var isRaised: Bool {
+        enabled && variant == .accent
     }
 
     private var fillColor: Color {
@@ -85,6 +104,15 @@ struct PillButton: View {
     private var contentColor: Color {
         if !enabled { return Tokens.Colors.leader }
         return variant == .solid ? Tokens.Colors.paper : Tokens.Colors.ink
+    }
+}
+
+struct BackButton: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        PillButton(label: label, action: action)
     }
 }
 
@@ -103,8 +131,7 @@ struct AppTextField: View {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
             Eyebrow(label)
             field
-                .font(TextStyles.body)
-                .foregroundStyle(Tokens.Colors.ink)
+                .textStyle(TextStyles.body, color: Tokens.Colors.ink)
                 .tint(Tokens.Colors.ink)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -142,8 +169,7 @@ struct ErrorNote: View {
 
     var body: some View {
         Text(text)
-            .font(TextStyles.body)
-            .foregroundStyle(Tokens.Colors.danger)
+            .textStyle(TextStyles.body, color: Tokens.Colors.danger)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Tokens.Space.m)
             .surface(
@@ -170,15 +196,15 @@ struct LedgerRow: View {
 
     var body: some View {
         let dot = Tokens.Border.regular
-        HStack(alignment: .firstTextBaseline, spacing: Tokens.Space.xs) {
-            Text(label).font(TextStyles.body).foregroundStyle(Tokens.Colors.ink)
+        HStack(alignment: .center, spacing: Tokens.Space.xs) {
+            Text(label).textStyle(TextStyles.body, color: Tokens.Colors.ink)
             if let detail {
-                Text(detail).font(TextStyles.small).foregroundStyle(Tokens.Colors.muted)
+                Text(detail).textStyle(TextStyles.small, color: Tokens.Colors.muted)
             }
             HorizontalLine()
                 .stroke(Tokens.Colors.leader, style: StrokeStyle(lineWidth: dot, dash: [dot, dot * 2]))
                 .frame(height: dot)
-            Text(amount).font(TextStyles.amount).foregroundStyle(Tokens.Colors.ink)
+            Text(amount).textStyle(TextStyles.amount, color: Tokens.Colors.ink)
         }
         .padding(.vertical, Tokens.Space.xs)
     }
@@ -220,14 +246,12 @@ struct TypeBarRow: View {
     var body: some View {
         HStack(spacing: 0) {
             Text(name)
-                .font(TextStyles.body)
-                .foregroundStyle(Tokens.Colors.ink)
+                .textStyle(TextStyles.body, color: Tokens.Colors.ink)
                 .lineLimit(1)
                 .frame(width: Tokens.Size.typeName, alignment: .leading)
             BarTrack(share: share, trackColor: Tokens.Colors.track, fillColor: colour.color)
             Text(amount)
-                .font(TextStyles.amount)
-                .foregroundStyle(Tokens.Colors.ink)
+                .textStyle(TextStyles.amount, color: Tokens.Colors.ink)
                 .frame(width: Tokens.Size.typeAmount, alignment: .trailing)
         }
         .padding(.vertical, Tokens.Space.xs)
@@ -249,14 +273,13 @@ struct TabDock: View {
             ForEach(items) { item in
                 Button(action: item.action) {
                     Text(item.label)
-                        .font(TextStyles.small)
+                        .textStyle(TextStyles.small, color: item.selected ? Tokens.Colors.paper : Tokens.Colors.ink)
                         .lineLimit(1)
-                        .foregroundStyle(item.selected ? Tokens.Colors.paper : Tokens.Colors.ink)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Tokens.Space.s)
                         .background(Capsule().fill(item.selected ? Tokens.Colors.ink : Tokens.Colors.paper))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressableButtonStyle(haptic: false))
             }
         }
         .padding(Tokens.Space.xxs)
