@@ -29,6 +29,7 @@ import io.github.mikhuov.expenses.core.routing.MainTab
 import io.github.mikhuov.expenses.core.routing.NavigationDirection
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.design.DockItem
+import io.github.mikhuov.expenses.design.MascotOverlay
 import io.github.mikhuov.expenses.design.SheetHost
 import io.github.mikhuov.expenses.design.TabDock
 import io.github.mikhuov.expenses.design.Tokens
@@ -106,10 +107,32 @@ private fun MainShell(graph: SessionGraph) {
                     .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
             )
         }
+        SafeArea {
+            MascotHost(
+                graph = graph,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = Tokens.Space.L, end = Tokens.Space.L, bottom = Tokens.Size.Control + Tokens.Space.Xl),
+            )
+        }
         SheetHost(sheet = navigation.sheet, onDismiss = navigator::dismissSheet) { route ->
             RouteContent(route, graph)
         }
     }
+}
+
+@Composable
+private fun MascotHost(graph: SessionGraph, modifier: Modifier = Modifier) {
+    val mascot by graph.mascot.state.collectAsState()
+    MascotOverlay(
+        faceVisible = mascot.faceVisible,
+        bubbleVisible = mascot.bubbleVisible,
+        text = mascot.text,
+        shownCharacters = mascot.shownCharacters,
+        frame = mascot.frame,
+        onTap = graph.mascot::onTap,
+        modifier = modifier,
+    )
 }
 
 @Composable

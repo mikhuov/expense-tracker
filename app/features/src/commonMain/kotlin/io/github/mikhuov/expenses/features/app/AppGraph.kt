@@ -5,21 +5,28 @@ import io.github.mikhuov.expenses.core.config.configuredBackend
 import io.github.mikhuov.expenses.core.home.FakeHomeApi
 import io.github.mikhuov.expenses.core.home.HomeApi
 import io.github.mikhuov.expenses.core.i18n.AppLocale
+import io.github.mikhuov.expenses.core.insights.FakeInsightsApi
+import io.github.mikhuov.expenses.core.insights.InsightsApi
 import io.github.mikhuov.expenses.core.i18n.Translator
 import io.github.mikhuov.expenses.core.routing.Navigator
+import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.session.AuthProvider
 import io.github.mikhuov.expenses.core.session.FakeAuthProvider
 import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.session.SessionState
 import io.github.mikhuov.expenses.core.session.SupabaseAuthProvider
 import io.github.mikhuov.expenses.features.home.HomeModel
+import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
 import io.github.mikhuov.expenses.features.signin.SignInModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -27,18 +34,20 @@ class FakeOptions(val signedInEmail: String? = null, val forceFake: Boolean = fa
     internal val usesFake: Boolean get() = forceFake || signedInEmail != null
 }
 
-internal class Services(val authProvider: AuthProvider, val homeApi: HomeApi)
+internal class Services(val authProvider: AuthProvider, val homeApi: HomeApi, val insightsApi: InsightsApi)
 
 internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions): Services {
     if (backend == null || fakeOptions.usesFake) {
         return Services(
             authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
             homeApi = FakeHomeApi(),
+            insightsApi = FakeInsightsApi(),
         )
     }
     return Services(
         authProvider = SupabaseAuthProvider(backend),
         homeApi = FakeHomeApi(),
+        insightsApi = FakeInsightsApi(),
     )
 }
 
@@ -54,11 +63,19 @@ class SessionGraph internal constructor(
     session: SessionManager,
     translator: Translator,
     appScope: CoroutineScope,
+    isForeground: Flow<Boolean>,
 ) {
     private val scope = MainScope()
     val navigator = Navigator()
     val home = HomeModel(services.homeApi, scope)
     val settings = SettingsModel(session, translator, appScope)
+    val mascot = MascotModel(
+        api = services.insightsApi,
+        isOnHome = navigator.state.combine(isForeground) { navigation, foreground ->
+            foreground && navigation.current == Route.Home && navigation.sheet == null
+        },
+        scope = scope,
+    )
 
     internal fun close() {
         scope.cancel()
@@ -70,12 +87,17 @@ class AppGraph(languageCode: String, fakeOptions: FakeOptions) {
     private val services = servicesFor(configuredBackend(), fakeOptions)
     private val session = SessionManager(services.authProvider, scope)
     private var sessionGraph: SessionGraph? = null
+    private val foreground = MutableStateFlow(true)
 
     val translator = Translator(AppLocale.fromCode(languageCode))
 
     val root: StateFlow<RootState> = session.state
         .map(::rootFor)
         .stateIn(scope, SharingStarted.Eagerly, RootState.Booting)
+
+    fun onForegroundChanged(isForeground: Boolean) {
+        foreground.value = isForeground
+    }
 
     private fun rootFor(state: SessionState): RootState = when (state) {
         SessionState.Booting -> RootState.Booting
@@ -90,7 +112,7 @@ class AppGraph(languageCode: String, fakeOptions: FakeOptions) {
         val existing = sessionGraph
         if (existing != null && existing.userId == userId) return existing
         closeSessionGraph()
-        return SessionGraph(userId, services, session, translator, scope).also { sessionGraph = it }
+        return SessionGraph(userId, services, session, translator, scope, foreground).also { sessionGraph = it }
     }
 
     private fun closeSessionGraph() {

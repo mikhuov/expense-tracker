@@ -32,6 +32,7 @@ enum LaunchArguments {
 struct RootView: View {
     private let appGraph: AppGraph
     @State private var localizer: Localizer
+    @Environment(\.scenePhase) private var scenePhase
 
     init(appGraph: AppGraph) {
         self.appGraph = appGraph
@@ -55,6 +56,9 @@ struct RootView: View {
         }
         .environment(localizer)
         .preferredColorScheme(.light)
+        .onChange(of: scenePhase) { _, phase in
+            appGraph.onForegroundChanged(isForeground: phase == .active)
+        }
         .task {
             for await strings in appGraph.translator.strings {
                 localizer.strings = strings

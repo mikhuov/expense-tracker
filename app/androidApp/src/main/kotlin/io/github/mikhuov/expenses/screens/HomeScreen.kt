@@ -17,6 +17,7 @@ import io.github.mikhuov.expenses.design.DisplayText
 import io.github.mikhuov.expenses.design.ErrorNote
 import io.github.mikhuov.expenses.design.Eyebrow
 import io.github.mikhuov.expenses.design.LedgerRow
+import io.github.mikhuov.expenses.design.MascotClearance
 import io.github.mikhuov.expenses.design.PillButton
 import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ProgressBar
@@ -85,6 +86,7 @@ private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit) {
     }
     EntrySection(title = t(TranslationKey.HomeComingUp), entries = content.upcoming)
     EntrySection(title = t(TranslationKey.HomeLatest), entries = content.latest)
+    MascotClearance()
 }
 
 @Composable

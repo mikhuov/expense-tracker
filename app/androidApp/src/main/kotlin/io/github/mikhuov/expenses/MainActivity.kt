@@ -21,11 +21,24 @@ class ExpensesApplication : Application() {
 }
 
 class MainActivity : ComponentActivity() {
+    private var appGraph: AppGraph? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val graph = (application as ExpensesApplication).appGraph(fakeOptions())
+        appGraph = graph
         setContent { ExpensesRoot(graph) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        appGraph?.onForegroundChanged(true)
+    }
+
+    override fun onStop() {
+        appGraph?.onForegroundChanged(false)
+        super.onStop()
     }
 
     private fun fakeOptions(): FakeOptions {

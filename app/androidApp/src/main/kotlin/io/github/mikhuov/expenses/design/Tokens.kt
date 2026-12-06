@@ -58,6 +58,9 @@ object Tokens {
         val Control = 48.dp
         val TypeName = 76.dp
         val TypeAmount = 96.dp
+        val Mascot = 92.dp
+        val Bubble = 230.dp
+        val BubbleTail = 12.dp
     }
     object Motion {
         const val DurationMs = 180

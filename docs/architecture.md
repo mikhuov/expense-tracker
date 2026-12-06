@@ -79,6 +79,17 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 - Neither app shows native default chrome. iOS hides the navigation bar and
   uses the same `BackButton` as Android; the swipe-back gesture is kept.
 
+## The talking face
+
+- The face is curve data in shared Kotlin (`core/mascot`), taken from the
+  original drawings. The four mouth shapes share one structure, so the shared
+  code blends between them and squashes the eyes for a blink.
+- `MascotModel` decides when the face shows, which quip it says and emits the
+  frame to draw about thirty times a second. Both platforms only draw that
+  frame, so timing and motion cannot differ between them.
+- It runs only while Home is the visible screen with no sheet open.
+- Quips come from `InsightsApi`. Today that is a fake with seeded lines.
+
 ## Kotlin to Swift
 
 - SKIE makes sealed types switchable (`onEnum(of:)`), enums real Swift

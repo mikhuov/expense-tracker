@@ -58,6 +58,7 @@ private struct HomeBody: View {
         }
         EntrySection(title: localizer.t(.homeComingUp), entries: content.upcoming)
         EntrySection(title: localizer.t(.homeLatest), entries: content.latest)
+        MascotClearance()
     }
 }
 

@@ -39,6 +39,11 @@ struct MainShell: View {
                     .padding(.horizontal, Tokens.Space.l)
                     .padding(.bottom, Tokens.Space.m)
             }
+            .overlay(alignment: .bottomTrailing) {
+                MascotHost(model: graph.mascot)
+                    .padding(.horizontal, Tokens.Space.l)
+                    .padding(.bottom, Tokens.Size.control + Tokens.Space.xl)
+            }
             .sheet(item: sheetBinding(navigation)) { box in
                 RouteView(route: box.route, graph: graph).sheetSurface()
             }
@@ -78,6 +83,23 @@ struct MainShell: View {
         case .month: .tabMonth
         case .recurring: .tabRecurring
         case .settings: .tabSettings
+        }
+    }
+}
+
+private struct MascotHost: View {
+    let model: MascotModel
+
+    var body: some View {
+        FlowView(model.state, initial: model.state.value) { state in
+            MascotOverlay(
+                faceVisible: state.faceVisible,
+                bubbleVisible: state.bubbleVisible,
+                text: state.text,
+                shownCharacters: Int(state.shownCharacters),
+                art: state.frame,
+                onTap: { model.onTap() }
+            )
         }
     }
 }
