@@ -70,9 +70,14 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 
 ## Design system
 
-- `design/tokens.json` generates `Tokens` for Kotlin and Swift.
+- `design/tokens.json` generates `Tokens` and `TextStyles` for Kotlin and
+  Swift: colours, spacing, sizes, fonts and every text style.
+- The font files live once in `design/res/font`. Android reads the folder as
+  resources; the iOS project bundles the same files.
 - Components are implemented once per platform with the same names and
   parameters. Screens are built only from components and tokens.
+- Neither app shows native default chrome. iOS hides the navigation bar and
+  uses the same `BackButton` as Android; the swipe-back gesture is kept.
 
 ## Kotlin to Swift
 

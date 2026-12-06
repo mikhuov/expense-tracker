@@ -19,8 +19,6 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   renders state and sends events. No logic in views.
 - **Every screen exists on both platforms.** A route, component or screen
   changes on Android and iOS in the same change.
-- **Tokens, not literals.** Feature code uses the design system components
-  and `Tokens`. Raw colours, font sizes and paddings live only in `design/`.
 - **Text comes from translations.** Add the key to every file in
   `translations/`, then run `generateTranslations`. No hard-coded copy.
 - **Never edit generated files** (`Tokens.kt`, `Tokens.swift`,
@@ -34,6 +32,64 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
   markdown here is this file, `CLAUDE.md` and the two files under `docs/`.
+
+## UI: one design system, two implementations
+
+The two apps must look the same. Follow this pattern every time; do not
+improvise per platform.
+
+**Where things are allowed**
+
+| Code | Android | iOS |
+|---|---|---|
+| Design system | `androidApp/.../design/` | `iosApp/Sources/Design/` |
+| Screens and shell | everything else | everything else |
+
+**In a screen or shell file, use only**
+
+- Design system components (`DisplayText`, `PillButton`, `LedgerRow` ...).
+- Layout containers: `Row`, `Column`, `Box`, `Spacer` on Android; `HStack`,
+  `VStack`, `ZStack`, `Spacer` on iOS.
+- `Tokens` for every space, size and colour.
+
+**In a screen or shell file, never use**
+
+- Android: `BasicText`, `BasicTextField`, `Color(...)`, `TextStyle`, font
+  classes, shapes, number literals with `.dp` or `.sp`, anything from Material.
+- iOS: `Text`, `Button`, `TextField`, `SecureField`, `.font`,
+  `.foregroundStyle`, `Color`, shapes, number literals in `padding`, `frame`
+  or `spacing`.
+- Native default chrome on either platform: navigation bar, toolbar, system
+  back button, system tab bar, Material components. Back is `BackButton`,
+  a title is `DisplayText` or `TitleText`, tabs are `TabDock`.
+
+**When a screen needs something that does not exist**
+
+1. Add a colour, size, font or text style to `design/tokens.json` and
+   regenerate. Never define one in platform code.
+2. Add the component to both design system folders, with the same name and
+   the same parameters, before using it in a screen.
+3. Then use it in both screens.
+
+**Tappable things**
+
+- Anything the user can tap is a design system component. Never attach a
+  tap handler to a bare view in a screen.
+- Every such component shrinks on press, using `pressScale` and `pressMs`
+  from the tokens. Raised buttons (the ones with the hard shadow) also give
+  a haptic tap on press. A new tappable component gets both the same way.
+
+**Keeping the platforms identical**
+
+- A component has the same name, parameters, defaults and visual result on
+  both platforms. Changing one side means changing the other in the same
+  change.
+- A screen has the same file name on both platforms (`HomeScreen.kt`,
+  `HomeScreen.swift`) and lists the same elements in the same order.
+- Fonts are the files in `design/res/font`, used by both apps. System fonts
+  are never used.
+- A visual change is finished only after looking at Android and iOS side by
+  side and finding no difference in font, spacing, colour or shape.
 
 ## Commands
 

@@ -50,15 +50,27 @@ enum Tokens {
         static let typeName: CGFloat = 76
         static let typeAmount: CGFloat = 96
     }
-    enum FontSize {
-        static let eyebrow: CGFloat = 11
-        static let small: CGFloat = 13
-        static let body: CGFloat = 15
-        static let title: CGFloat = 24
-        static let display: CGFloat = 44
-    }
     enum Motion {
         static let durationMs: Double = 180
         static let slideMs: Double = 280
+        static let pressMs: Double = 110
+        static let pressScale: Double = 0.88
     }
+}
+
+struct TextStyle {
+    let fontName: String
+    let size: CGFloat
+    let tracking: CGFloat
+    let color: Color
+}
+
+enum TextStyles {
+    static let display = TextStyle(fontName: "LibreFranklin-Black", size: 44, tracking: -1.760, color: Tokens.Colors.ink)
+    static let title = TextStyle(fontName: "LibreFranklin-Black", size: 24, tracking: -0.720, color: Tokens.Colors.ink)
+    static let body = TextStyle(fontName: "LibreFranklin-Regular", size: 15, tracking: 0.000, color: Tokens.Colors.ink)
+    static let bodyStrong = TextStyle(fontName: "LibreFranklin-Bold", size: 15, tracking: 0.000, color: Tokens.Colors.ink)
+    static let small = TextStyle(fontName: "LibreFranklin-Regular", size: 13, tracking: 0.000, color: Tokens.Colors.muted)
+    static let amount = TextStyle(fontName: "JetBrainsMono-Regular", size: 13, tracking: 0.000, color: Tokens.Colors.ink)
+    static let eyebrow = TextStyle(fontName: "JetBrainsMono-Regular", size: 11, tracking: 1.100, color: Tokens.Colors.muted)
 }
