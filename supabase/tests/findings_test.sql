@@ -1,0 +1,159 @@
+begin;
+
+create extension if not exists pgtap with schema extensions;
+
+select plan(22);
+
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
+  ('00000000-0000-0000-0000-00000000000b', 'second@example.com'),
+  ('00000000-0000-0000-0000-00000000000c', 'third@example.com');
+
+insert into public.expense_types (id, user_id, name, is_indulgence) values
+  ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'Groceries', false),
+  ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', 'Records', true),
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', 'Groceries', false),
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000c', 'Coffee', true);
+
+-- First user, Groceries: 300 € a month for eighteen months, bought on the 1st, then 450 € in November 2026.
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', month::date, 30000
+from generate_series('2025-05-01'::date, '2026-10-01', interval '1 month') as month;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '2026-11-01', 45000);
+
+-- First user, Records: 10 € on the 5th, 15th and 25th from May to July, then rising, with one November purchase.
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', (month + day * interval '1 day')::date, 1000
+from generate_series('2026-05-01'::date, '2026-07-01', interval '1 month') as month, unnest(array[4, 14, 24]) as day;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-08-05', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-08-15', 1500),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-08-25', 1500),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-09-05', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-09-15', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-09-25', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-10-05', 3000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-10-15', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-10-25', 2000),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-11-28', 9000);
+
+insert into public.incomes (user_id, month, amount_cents)
+select '00000000-0000-0000-0000-00000000000a', month::date, 200000
+from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
+
+-- Second user: a single large month that must never show up for the first user.
+insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', '2026-11-10', 999900);
+
+-- Third user, Coffee: every day for six months, then only on Fridays in November 2026.
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-0000000000c1', day::date, 300
+from generate_series('2026-05-01'::date, '2026-10-31', interval '1 day') as day;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-0000000000c1', day::date, 300
+from generate_series('2026-11-06'::date, '2026-11-27', interval '7 days') as day, generate_series(1, 2);
+
+insert into public.incomes (user_id, month, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000c', '2026-11-01', 1000);
+
+create function pg_temp.finding(kind text, type text) returns jsonb language sql as $$
+  select f from jsonb_array_elements(public.get_findings('2026-12-07')) f
+  where f->>'kind' = kind and f->>'type' is not distinct from type
+$$;
+
+set local role anon;
+
+select throws_ok($$ select public.get_findings() $$, '42501', null, 'a signed-out caller cannot ask for findings');
+select throws_ok($$ select public.get_money_state() $$, '42501', null, 'a signed-out caller cannot ask for the money state');
+select throws_ok($$ select count(*) from public.expenses $$, '42501', null, 'a signed-out caller cannot read expenses');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+
+select is((select count(*)::int from public.expenses where amount_cents = 999900), 0, 'a user cannot read another user''s expenses');
+
+select throws_ok(
+  $$ insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+     values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '2026-11-02', 100) $$,
+  '42501', null, 'a user cannot write an expense directly'
+);
+
+select is(
+  pg_temp.finding('record_high', 'Groceries')->'facts',
+  '{"amount_cents": 45000, "previous_cents": 30000, "months": 19}'::jsonb,
+  'a month above every earlier month is a record high'
+);
+
+select is(pg_temp.finding('above_usual', 'Groceries'), null, 'a record high is not also reported as above usual');
+
+select is(
+  pg_temp.finding('above_usual', 'Records')->'facts',
+  '{"amount_cents": 9000, "usual_cents": 4000, "difference_cents": 5000}'::jsonb,
+  'a month above the six before it, with too little history for a record, is above usual'
+);
+
+select is(
+  pg_temp.finding('rising_streak', 'Records')->'facts',
+  '{"months": 4, "amount_cents": 9000}'::jsonb,
+  'four rises in a row are a streak'
+);
+
+select is(
+  pg_temp.finding('dry_run', 'Records')->'facts',
+  '{"days": 27, "usual_days": 9}'::jsonb,
+  'an indulgence type left alone far longer than usual is a dry run'
+);
+
+select is(pg_temp.finding('dry_run', 'Groceries'), null, 'a dry run is only reported for an indulgence type');
+
+select is((pg_temp.finding('record_high', 'Groceries')->>'is_indulgence')::boolean, false, 'a finding says when its type is not an indulgence');
+
+select is(
+  public.get_findings('2026-12-07')->0->>'key',
+  '2026-11:record_high:00000000-0000-0000-0000-0000000000a1',
+  'the most notable finding comes first and has a stable key'
+);
+
+select is(public.get_findings('2025-05-20'), '[]'::jsonb, 'there are no findings before a complete month exists');
+
+select is(public.get_money_state('2026-12-07'), 'fine', 'income well above spending is fine');
+
+select is(public.get_money_state('2020-01-01'), 'fine', 'a month without an income is fine');
+
+select is(public.get_money_state('2026-08-07'), 'fine', 'a month like the ones before it is fine');
+
+reset role;
+update public.incomes set amount_cents = 90000
+where user_id = '00000000-0000-0000-0000-00000000000a' and month = '2026-11-01';
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+
+select is(public.get_money_state('2026-12-07'), 'tight', 'left-over money under half of the usual is tight');
+
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
+
+select is(
+  pg_temp.finding('weekday_habit', 'Coffee')->'facts',
+  '{"weekday": 5, "percent": 100, "amount_cents": 2400}'::jsonb,
+  'spending gathered on one weekday is a weekday habit'
+);
+
+select is(
+  pg_temp.finding('no_spend_days', null)->'facts',
+  '{"days": 26, "usual_days": 0}'::jsonb,
+  'many more days without spending than usual are reported'
+);
+
+select is(
+  pg_temp.finding('below_usual', 'Coffee')->'facts',
+  '{"amount_cents": 2400, "usual_cents": 9300, "difference_cents": 6900}'::jsonb,
+  'a month below the six before it is below usual'
+);
+
+select is(public.get_money_state('2026-12-07'), 'tight', 'spending more than the month''s income is tight');
+
+select * from finish();

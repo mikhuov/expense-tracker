@@ -1,34 +1,14 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { type Finding, type Locale, toFacts, writtenLine } from "./lines.ts";
+import { encouragement, ribbing } from "./model.ts";
 
-type Finding = {
-  kind: string;
-  type: string;
-  this_month_cents: number;
-  usual_cents: number;
-};
+type Quip = { key: string; finding: unknown; text: string; source: "model" | "template" };
+type Said = { key: string; day: string };
 
-type Facts = {
-  type: string;
-  this_month_euros: number;
-  usual_euros: number;
-  difference_euros: number;
-  percent_above_usual: number;
-};
-
-type Locale = "en" | "fi";
-
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-oss-120b";
-const MODEL_TIMEOUT_MS = 8000;
-// The default is a reasoning model: its thinking counts against the output limit.
-const MAX_OUTPUT_TOKENS = 600;
-const MAX_QUIP_LENGTH = 200;
-const NARROW_SPACES = /[\u2009\u202f]/g;
-const NO_BREAK_SPACE = "\u00a0";
-const REASONING_MODEL_PREFIX = "openai/gpt-oss";
-const NUMBER_WITH_UNIT = /(\d+(?:[.,]\d+)?)(\s*(?:%|percent|prosent))?/gi;
-const CENTS_PER_EURO = 100;
-const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", fi: "Finnish" };
+const SPLURGE_KINDS = ["above_usual", "record_high", "rising_streak"];
+const QUIET_DAYS_WHEN_TIGHT = 2;
+const MS_PER_DAY = 86_400_000;
+const UNIQUE_VIOLATION = "23505";
 
 function refusal(status: number, code: string): Response {
   return Response.json({ code, errors: [] }, { status });
@@ -38,87 +18,49 @@ function toLocale(value: unknown): Locale {
   return value === "fi" ? "fi" : "en";
 }
 
-function toFacts(finding: Finding): Facts {
-  const thisMonth = Math.round(finding.this_month_cents / CENTS_PER_EURO);
-  const usual = Math.round(finding.usual_cents / CENTS_PER_EURO);
-  const percent = usual === 0 ? 0 : Math.round(((thisMonth - usual) / usual) * 100);
-  return {
-    type: finding.type,
-    this_month_euros: thisMonth,
-    usual_euros: usual,
-    difference_euros: Math.abs(thisMonth - usual),
-    percent_above_usual: percent,
-  };
+function isSplurge(finding: Finding): boolean {
+  return finding.is_indulgence && SPLURGE_KINDS.includes(finding.kind);
 }
 
-function templateQuip(facts: Facts, locale: Locale): string {
-  if (locale === "fi") {
-    return `${facts.type}: ${facts.this_month_euros} € tässä kuussa. Tavallisesti ${facts.usual_euros} €.`;
-  }
-  return `${facts.type} is at ${facts.this_month_euros} € this month. Your usual is ${facts.usual_euros} €.`;
+function spokeRecently(said: Said[], today: string): boolean {
+  const earliest = new Date(Date.parse(today) - QUIET_DAYS_WHEN_TIGHT * MS_PER_DAY).toISOString().slice(0, 10);
+  return said.some((entry) => entry.day >= earliest);
 }
 
-// The model may only repeat numbers it was given, each with its own unit, so a made-up figure never reaches the app.
-function usesOnlyGivenNumbers(quip: string, facts: Facts): boolean {
-  const amounts = new Set([
-    String(facts.this_month_euros),
-    String(facts.usual_euros),
-    String(facts.difference_euros),
-  ]);
-  const percent = String(Math.abs(facts.percent_above_usual));
-  return [...quip.matchAll(NUMBER_WITH_UNIT)].every(([, number, percentSign]) =>
-    percentSign ? number === percent : amounts.has(number)
-  );
+function headsUp(finding: Finding, locale: Locale): Quip {
+  const text = writtenLine("heads_up", toFacts(finding, locale), locale, finding.key);
+  return { key: finding.key, finding, text, source: "template" };
 }
 
-async function askModel(facts: Facts, locale: Locale, apiKey: string): Promise<string | null> {
-  const instructions = [
-    "You are the dry-witted face in a personal expense tracker, teasing a friend about their spending.",
-    `Write in ${LANGUAGE_NAMES[locale]}.`,
-    "One sentence, at most 25 words, with a light joke in it. Amounts are in euros.",
-    "Mention at most two numbers, and only numbers that appear in the facts. Do not give advice.",
-    'Reply as JSON: {"quip": "..."}.',
-  ].join(" ");
-  try {
-    const model = Deno.env.get("GROQ_MODEL") ?? DEFAULT_MODEL;
-    const reasoning = model.startsWith(REASONING_MODEL_PREFIX) ? { reasoning_effort: "low" } : {};
-    const response = await fetch(GROQ_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      signal: AbortSignal.timeout(MODEL_TIMEOUT_MS),
-      body: JSON.stringify({
-        model,
-        max_tokens: MAX_OUTPUT_TOKENS,
-        ...reasoning,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: instructions },
-          { role: "user", content: JSON.stringify(facts) },
-        ],
-      }),
-    });
-    if (!response.ok) {
-      console.error("model_request_failed", response.status);
-      return null;
-    }
-    const completion = await response.json();
-    const quip = JSON.parse(completion.choices[0].message.content).quip;
-    return typeof quip === "string" ? quip.replace(NARROW_SPACES, NO_BREAK_SPACE).trim() : null;
-  } catch (error) {
-    console.error("model_request_failed", error instanceof Error ? error.name : "unknown");
-    return null;
-  }
+async function cheerUp(locale: Locale, today: string): Promise<Quip> {
+  const key = `encouragement:${today}`;
+  const finding = { kind: "encouragement" };
+  const fromModel = await encouragement(locale);
+  if (fromModel) return { key, finding, text: fromModel, source: "model" };
+  return { key, finding, text: writtenLine("encouragement", {}, locale, key), source: "template" };
 }
 
-async function writeQuip(facts: Facts, locale: Locale): Promise<{ text: string; source: string }> {
-  const apiKey = Deno.env.get("GROQ_API_KEY");
-  const fromModel = apiKey ? await askModel(facts, locale, apiKey) : null;
-  const isUsable = fromModel !== null &&
-    fromModel.length > 0 &&
-    fromModel.length <= MAX_QUIP_LENGTH &&
-    usesOnlyGivenNumbers(fromModel, facts);
-  if (isUsable) return { text: fromModel, source: "model" };
-  return { text: templateQuip(facts, locale), source: "template" };
+// The model words the ribbing; everything else, and every fallback, is a line written in advance.
+async function remark(finding: Finding, locale: Locale): Promise<Quip> {
+  const facts = toFacts(finding, locale);
+  const wantsRibbing = finding.is_indulgence || finding.kind === "above_usual";
+  const fromModel = wantsRibbing ? await ribbing(finding, facts, locale) : null;
+  if (fromModel) return { key: finding.key, finding, text: fromModel, source: "model" };
+  return { key: finding.key, finding, text: writtenLine(finding.kind, facts, locale, finding.key), source: "template" };
+}
+
+// In a tight month the app names the problem only for a splurge, and otherwise just cheers.
+function chooseWhenTight(unsaid: Finding[], said: Said[], locale: Locale, today: string): Promise<Quip | null> {
+  const splurge = unsaid.find(isSplurge);
+  if (splurge) return Promise.resolve(headsUp(splurge, locale));
+  if (spokeRecently(said, today)) return Promise.resolve(null);
+  return cheerUp(locale, today);
+}
+
+function choose(state: string, unsaid: Finding[], said: Said[], locale: Locale, today: string): Promise<Quip | null> {
+  if (state === "tight") return chooseWhenTight(unsaid, said, locale, today);
+  if (unsaid.length === 0) return Promise.resolve(null);
+  return remark(unsaid[0], locale);
 }
 
 Deno.serve(async (request) => {
@@ -144,22 +86,31 @@ Deno.serve(async (request) => {
   if (existing.error) return refusal(500, "insights_unavailable");
   if (existing.data) return Response.json(existing.data);
 
-  const findings = await userClient.rpc("get_findings");
-  if (findings.error) return refusal(500, "findings_unavailable");
-  const finding = (findings.data as Finding[])[0];
-  if (!finding) return new Response(null, { status: 204 });
+  const [findings, state, earlier] = await Promise.all([
+    userClient.rpc("get_findings"),
+    userClient.rpc("get_money_state"),
+    userClient.from("insights").select("key, day").eq("locale", locale),
+  ]);
+  if (findings.error || state.error) return refusal(500, "findings_unavailable");
+  if (earlier.error) return refusal(500, "insights_unavailable");
 
-  const quip = await writeQuip(toFacts(finding), locale);
+  const said = earlier.data as Said[];
+  const saidKeys = new Set(said.map((entry) => entry.key));
+  const unsaid = (findings.data as Finding[]).filter((finding) => !saidKeys.has(finding.key));
+  const quip = await choose(state.data as string, unsaid, said, locale, today);
+  if (!quip) return new Response(null, { status: 204 });
+
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const saved = await admin.from("insights").insert({
     user_id: signedIn.user.id,
     day: today,
     locale,
-    finding,
+    key: quip.key,
+    finding: quip.finding,
     text: quip.text,
     source: quip.source,
   });
-  if (saved.error && saved.error.code !== "23505") return refusal(500, "insights_unavailable");
+  if (saved.error && saved.error.code !== UNIQUE_VIOLATION) return refusal(500, "insights_unavailable");
 
   const stored = await readToday();
   if (stored.error || !stored.data) return refusal(500, "insights_unavailable");
