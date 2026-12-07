@@ -48,7 +48,7 @@ const LINES: Record<Locale, Record<string, string[]>> = {
     ],
     dry_run: [
       "{days} days in a row without {type} last month. Are you feeling all right?",
-      "A {days}-day break from {type}. Your usual longest gap is {usual_days}.",
+      "A {days}-day break from {type}. That's a long one, by your standards.",
     ],
     no_spend_days: [
       "{days} days last month without spending a cent. Suspicious.",
@@ -92,7 +92,7 @@ const LINES: Record<Locale, Record<string, string[]>> = {
     ],
     dry_run: [
       "{type}: {days} päivää putkeen ilman. Onko kaikki hyvin?",
-      "{type}: {days} päivän tauko. Yleensä pisin tauko on {usual_days} päivää.",
+      "{type}: {days} päivän tauko. Sinulta harvinaisen pitkä.",
     ],
     no_spend_days: [
       "{days} päivää viime kuussa ilman senttiäkään. Epäilyttävää.",
@@ -118,10 +118,15 @@ function factEntry(name: string, value: number, locale: Locale): [string, string
 }
 
 // Whole euros are the only form the app shows and the only form the model is given.
+// The difference is taken after rounding, so "90 against 41" never comes out as "50 more".
 export function toFacts(finding: Finding, locale: Locale): Facts {
   const entries = Object.entries(finding.facts).map(([name, value]) => factEntry(name, value, locale));
   const type: [string, string][] = finding.type ? [["type", finding.type]] : [];
-  return Object.fromEntries([...type, ...entries]);
+  const facts: Facts = Object.fromEntries([...type, ...entries]);
+  const hasDifference = typeof facts.difference === "number" && typeof facts.amount === "number" &&
+    typeof facts.usual === "number";
+  if (hasDifference) facts.difference = Math.abs(Number(facts.amount) - Number(facts.usual));
+  return facts;
 }
 
 function pick(lines: string[], seed: string): string {

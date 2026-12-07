@@ -1,7 +1,7 @@
 create table public.expense_types (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  name text not null check (char_length(name) between 1 and 40),
+  name text not null check (char_length(name) between 1 and 40 and name = btrim(name) and name ~ '[[:alpha:]]'),
   is_indulgence boolean not null default false,
   created_at timestamptz not null default now(),
   unique (user_id, name),
@@ -182,7 +182,7 @@ as $$
 
     union all
     select 80, 'dry_run', l.type_id,
-      jsonb_build_object('days', g.longest_days, 'usual_days', round(u.usual_days))
+      jsonb_build_object('days', g.longest_days, 'usual_days', round(u.usual_days)::int)
     from latest l
     join types t using (type_id)
     join longest_gaps g on g.type_id = l.type_id and g.month = (select month from bounds)
@@ -191,7 +191,7 @@ as $$
 
     union all
     select 75, 'no_spend_days', null,
-      jsonb_build_object('days', q.days, 'usual_days', round(u.usual_days))
+      jsonb_build_object('days', q.days, 'usual_days', round(u.usual_days)::int)
     from quiet_days q, usual_quiet u, bounds b
     where q.month = b.month and q.days >= 2 and q.days >= round(u.usual_days) + 2
 
@@ -199,11 +199,11 @@ as $$
     select 70, 'rising_streak', l.type_id,
       jsonb_build_object('months', s.months_rising, 'amount_cents', l.total_cents)
     from latest l join streaks s using (type_id)
-    where s.months_rising >= 3
+    where s.months_rising >= 3 and l.total_cents >= 2000
 
     union all
     select 60, 'above_usual', l.type_id,
-      jsonb_build_object('amount_cents', l.total_cents, 'usual_cents', round(h.usual_cents), 'difference_cents', l.total_cents - round(h.usual_cents))
+      jsonb_build_object('amount_cents', l.total_cents, 'usual_cents', round(h.usual_cents)::bigint, 'difference_cents', (l.total_cents - round(h.usual_cents))::bigint)
     from latest l join history h using (type_id)
     where h.recent_months = 6
       and l.total_cents > h.recent_high
@@ -213,7 +213,7 @@ as $$
 
     union all
     select 55, 'below_usual', l.type_id,
-      jsonb_build_object('amount_cents', l.total_cents, 'usual_cents', round(h.usual_cents), 'difference_cents', round(h.usual_cents) - l.total_cents)
+      jsonb_build_object('amount_cents', l.total_cents, 'usual_cents', round(h.usual_cents)::bigint, 'difference_cents', (round(h.usual_cents) - l.total_cents)::bigint)
     from latest l join history h using (type_id)
     where h.recent_months = 6
       and l.total_cents < h.recent_low
@@ -223,7 +223,7 @@ as $$
 
     union all
     select 40, 'weekday_habit', l.type_id,
-      jsonb_build_object('weekday', w.weekday, 'percent', round(100.0 * w.weekday_cents / l.total_cents), 'amount_cents', w.weekday_cents)
+      jsonb_build_object('weekday', w.weekday, 'percent', round(100.0 * w.weekday_cents / l.total_cents)::int, 'amount_cents', w.weekday_cents)
     from latest l join top_weekdays w using (type_id)
     where l.purchases >= 8 and w.weekday_days >= 3 and w.weekday_cents >= l.total_cents * 0.35
   )
@@ -245,7 +245,8 @@ as $$
   left join types t using (type_id);
 $$;
 
--- "tight" softens what the app says. It looks at the last complete month that has an income.
+-- "tight" softens what the app says. It looks at the last complete month; without an income for that
+-- month nothing is known, so the answer is "fine".
 -- A slide only counts when three falls in a row took a quarter off what was left over.
 create function public.get_money_state(as_of date default current_date)
 returns text

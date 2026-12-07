@@ -9,12 +9,25 @@ const MAX_OUTPUT_TOKENS = 600;
 const MAX_QUIP_LENGTH = 200;
 const NARROW_SPACES = /[  ]/g;
 const NO_BREAK_SPACE = " ";
-const NUMBER_WITH_UNIT = /(\d+(?:[.,]\d+)?)(\s*(?:%|percent|prosent))?/gi;
+const NUMBER_WITH_UNIT = /(€[\s\u00a0]?)?(\d+(?:[.,]\d+)?)(?:[\s\u00a0\u2011-]*(%|percent|prosent|€|euro|eur\b|day|päiv|month|kuukau))?/gi;
 const LANGUAGE_NAMES: Record<Locale, string> = { en: "English", fi: "Finnish" };
 // Finnish ribbing from the current model came out wrong or garbled in testing, so Finnish uses the written lines.
 const RIBBING_LOCALES: Locale[] = ["en"];
 const RECORD_KINDS = ["record_high", "record_low"];
-const RECORD_CLAIM = /\b(record|ever)\b|ennätys/i;
+const RECORD_CLAIM = /\b(records?|ever|all[\s-]time|personal best|biggest|highest|lowest|smallest)\b|ennätys/i;
+const MULTIPLE_CLAIM = /\b(double[sd]?|twice|triple[sd]?|half|halved|times (as|more|less|longer|bigger|over))\b/i;
+
+type Unit = "percent" | "euro" | "day" | "month";
+const UNIT_OF_FACT: Record<string, Unit> = {
+  percent: "percent",
+  amount: "euro",
+  usual: "euro",
+  previous: "euro",
+  difference: "euro",
+  days: "day",
+  usual_days: "day",
+  months: "month",
+};
 const REPLY_FORMAT = 'Reply as JSON: {"quip": "..."}.';
 
 // The model gets the finding as a true sentence, not bare numbers, so it cannot mistake what a number means.
@@ -35,8 +48,14 @@ function describe(kind: string, facts: Facts): string | null {
 }
 
 const MONEY_WORDS: Record<Locale, string[]> = {
-  en: ["money", "spend", "spent", "budget", "broke", "debt", "cash", "euro", "sav", "afford", "wallet", "rent", "bill", "pay", "cost", "price", "tight"],
-  fi: ["raha", "kulu", "budjet", "velka", "velat", "säästö", "säästä", "euro", "lasku", "vuokra", "maks", "palkka", "tiuk", "hinta", "lompak"],
+  en: [
+    "money", "spend", "spent", "budget", "broke", "debt", "cash", "euro", "dollar", "penny", "coin", "sav", "afford",
+    "wallet", "rent", "bill", "pay", "cost", "price", "tight", "bank", "loan", "financ", "income", "salary", "buy", "shop",
+  ],
+  fi: [
+    "raha", "kulu", "budjet", "velka", "velat", "säästö", "säästä", "euro", "sentti", "lasku", "vuokra", "maks", "palkka",
+    "tiuk", "hinta", "lompak", "pankki", "laina", "talous", "tulot", "osta", "kauppa",
+  ],
 };
 
 async function ask(instructions: string, message: string): Promise<string | null> {
@@ -75,19 +94,31 @@ async function ask(instructions: string, message: string): Promise<string | null
   }
 }
 
+function unitOf(prefix: string | undefined, suffix: string | undefined): Unit | null {
+  if (prefix) return "euro";
+  if (!suffix) return null;
+  const word = suffix.toLowerCase();
+  if (word === "%" || word.startsWith("perc") || word.startsWith("pros")) return "percent";
+  if (word === "€" || word.startsWith("eur")) return "euro";
+  if (word.startsWith("day") || word.startsWith("päiv")) return "day";
+  return "month";
+}
+
 // The model may only repeat numbers it was given, each with its own unit, so a made-up figure never reaches the app.
 export function usesOnlyGivenNumbers(quip: string, facts: Facts): boolean {
   const withoutType = typeof facts.type === "string" ? quip.replaceAll(facts.type, "") : quip;
-  const numbers = Object.entries(facts).filter(([, value]) => typeof value === "number");
-  const percent = numbers.filter(([name]) => name === "percent").map(([, value]) => String(value));
-  const others = numbers.filter(([name]) => name !== "percent").map(([, value]) => String(value));
-  return [...withoutType.matchAll(NUMBER_WITH_UNIT)].every(([, number, percentSign]) =>
-    (percentSign ? percent : others).includes(number)
-  );
+  const given = Object.entries(facts)
+    .filter(([, value]) => typeof value === "number")
+    .map(([name, value]) => ({ unit: UNIT_OF_FACT[name], value: String(value) }));
+  return [...withoutType.matchAll(NUMBER_WITH_UNIT)].every(([, prefix, number, suffix]) => {
+    const unit = unitOf(prefix, suffix);
+    return given.some((fact) => fact.value === number && (unit === null || fact.unit === unit));
+  });
 }
 
 export function claimsOnlyWhatHappened(quip: string, finding: Finding): boolean {
-  return RECORD_KINDS.includes(finding.kind) || !RECORD_CLAIM.test(quip);
+  const claimsRecord = !RECORD_KINDS.includes(finding.kind) && RECORD_CLAIM.test(quip);
+  return !claimsRecord && !MULTIPLE_CLAIM.test(quip);
 }
 
 export function avoidsMoney(quip: string, locale: Locale): boolean {

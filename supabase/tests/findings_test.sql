@@ -2,18 +2,24 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(22);
+select plan(27);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
   ('00000000-0000-0000-0000-00000000000b', 'second@example.com'),
-  ('00000000-0000-0000-0000-00000000000c', 'third@example.com');
+  ('00000000-0000-0000-0000-00000000000c', 'third@example.com'),
+  ('00000000-0000-0000-0000-00000000000d', 'fourth@example.com'),
+  ('00000000-0000-0000-0000-00000000000e', 'fifth@example.com'),
+  ('00000000-0000-0000-0000-00000000000f', 'sixth@example.com');
 
 insert into public.expense_types (id, user_id, name, is_indulgence) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'Groceries', false),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', 'Records', true),
   ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000000b', 'Groceries', false),
-  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000c', 'Coffee', true);
+  ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000c', 'Coffee', true),
+  ('00000000-0000-0000-0000-0000000001d1', '00000000-0000-0000-0000-00000000000d', 'Everything', false),
+  ('00000000-0000-0000-0000-0000000001e1', '00000000-0000-0000-0000-00000000000e', 'Everything', false),
+  ('00000000-0000-0000-0000-0000000001f1', '00000000-0000-0000-0000-00000000000f', 'Everything', false);
 
 -- First user, Groceries: 300 € a month for eighteen months, bought on the 1st, then 450 € in November 2026.
 insert into public.expenses (user_id, type_id, spent_on, amount_cents)
@@ -60,6 +66,34 @@ from generate_series('2026-11-06'::date, '2026-11-27', interval '7 days') as day
 insert into public.incomes (user_id, month, amount_cents) values
   ('00000000-0000-0000-0000-00000000000c', '2026-11-01', 1000);
 
+-- Three users, each tipping into "tight" in November 2026 through exactly one rule, with 2000 € income a month.
+-- Fourth: left over alternates 1100 and 1000 €, then falls to 400 €, under half of the usual 1050 €.
+-- Fifth: 500 € spent every month; income drops to 1600 €, under 85 % of the usual.
+-- Sixth: left over slides 1500, 1300, 1100, 900 €, three falls that took more than a quarter off.
+insert into public.incomes (user_id, month, amount_cents)
+select user_id, month::date, case when user_id = '00000000-0000-0000-0000-00000000000e' and month = '2026-11-01' then 160000 else 200000 end
+from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month,
+  unnest(array['00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000f']::uuid[]) as user_id;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-0000000001d1', month::date,
+  case when month = '2026-11-01' then 160000 when extract(month from month)::int % 2 = 0 then 90000 else 100000 end
+from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-0000000001e1', month::date, 50000
+from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
+
+insert into public.expenses (user_id, type_id, spent_on, amount_cents)
+select '00000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-0000000001f1', month::date,
+  case month when '2026-09-01' then 70000 when '2026-10-01' then 90000 when '2026-11-01' then 110000 else 50000 end
+from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
+
+select throws_ok(
+  $$ insert into public.expense_types (user_id, name) values ('00000000-0000-0000-0000-00000000000a', '0') $$,
+  '23514', null, 'a type name needs at least one letter'
+);
+
 create function pg_temp.finding(kind text, type text) returns jsonb language sql as $$
   select f from jsonb_array_elements(public.get_findings('2026-12-07')) f
   where f->>'kind' = kind and f->>'type' is not distinct from type
@@ -70,6 +104,19 @@ set local role anon;
 select throws_ok($$ select public.get_findings() $$, '42501', null, 'a signed-out caller cannot ask for findings');
 select throws_ok($$ select public.get_money_state() $$, '42501', null, 'a signed-out caller cannot ask for the money state');
 select throws_ok($$ select count(*) from public.expenses $$, '42501', null, 'a signed-out caller cannot read expenses');
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+
+select throws_ok(
+  $$ insert into public.expense_types (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Mine') $$,
+  '42501', null, 'a user cannot create an expense type directly'
+);
+
+select throws_ok(
+  $$ insert into public.incomes (user_id, month, amount_cents) values ('00000000-0000-0000-0000-00000000000a', '2026-12-01', 100) $$,
+  '42501', null, 'a user cannot record an income directly'
+);
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
@@ -124,15 +171,19 @@ select is(public.get_money_state('2026-12-07'), 'fine', 'income well above spend
 
 select is(public.get_money_state('2020-01-01'), 'fine', 'a month without an income is fine');
 
-select is(public.get_money_state('2026-08-07'), 'fine', 'a month like the ones before it is fine');
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000d", "role": "authenticated"}';
 
-reset role;
-update public.incomes set amount_cents = 90000
-where user_id = '00000000-0000-0000-0000-00000000000a' and month = '2026-11-01';
-set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+select is(public.get_money_state('2026-11-07'), 'fine', 'a month like the six before it is fine');
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'left-over money under half of the usual is tight');
+
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000e", "role": "authenticated"}';
+
+select is(public.get_money_state('2026-12-07'), 'tight', 'an income well below the usual is tight');
+
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000f", "role": "authenticated"}';
+
+select is(public.get_money_state('2026-12-07'), 'tight', 'left-over money falling three months running is tight');
 
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
 
