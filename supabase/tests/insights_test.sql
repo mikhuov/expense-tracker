@@ -52,9 +52,9 @@ select throws_ok(
 );
 
 select is(
-  jsonb_array_length(public.get_findings()),
-  1,
-  'a signed-in user gets findings'
+  public.get_findings(),
+  '[]'::jsonb,
+  'a signed-in user with no expenses gets no findings'
 );
 
 select * from finish();

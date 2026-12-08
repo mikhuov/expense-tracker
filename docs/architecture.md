@@ -91,9 +91,18 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 - Quips come from `InsightsApi`. The fake hands out seeded lines in turn. The
   Supabase version calls the `quip` Edge Function, which returns one quip per
   user, day and language.
-- The function gets the facts from the database, asks a hosted model to word
-  them, and keeps the answer only if every number in it was in the facts.
-  Otherwise, or without a model key, it saves a plain templated sentence.
+- Patterns are found in SQL (`get_findings`): each expense type is compared
+  only with its own history, over the last complete month. Every finding has a
+  stable key, so the same one is never said twice.
+- `get_money_state` says whether money ran tight. Then the face only
+  encourages, or gives a plain heads-up when an indulgence type went up, and
+  speaks at most every third day.
+- General remarks are lines written in advance (`quip/lines.ts`). The model
+  writes the ribbing about indulgence types and spending above usual, and the
+  encouragement in a tight month, which it gets with no facts at all.
+- A model line is kept only if every number in it was in the facts and it
+  claims nothing the finding does not say. Otherwise, or without a model key,
+  the written line is used.
 - The face says each quip once and then stays quiet for a while, so the
   function is not called every few seconds.
 

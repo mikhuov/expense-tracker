@@ -47,7 +47,7 @@ app/
 supabase/
   config.jsonc          local stack settings
   migrations/           schema changes, one file each
-  functions/            Edge Functions, one folder each (`quip`)
+  functions/            Edge Functions, one folder each (`quip`: lines.ts written lines, model.ts Groq)
   tests/                database tests
 
 ## Where a new thing goes

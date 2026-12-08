@@ -126,6 +126,7 @@ Run from the repository root. The local stack needs a running Docker.
 | `npx supabase migration up` | Applies new migrations locally |
 | `npx supabase test db` | Runs the database tests |
 | `npx supabase functions serve` | Runs the Edge Functions locally |
+| `npx deno test --allow-env supabase/functions` | Runs the Edge Function tests |
 
 - The app uses Supabase only when `app/local.properties` has `supabase.url`
   and `supabase.publishableKey`. Without them, or when launched with the
