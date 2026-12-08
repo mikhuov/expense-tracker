@@ -24,9 +24,12 @@ app/
     i18n/               Translator, Strings, generated keys and bundled text
     format/             money and date formatting
     home/               Home wire types, HomeApi, the fake
+    insights/           quips: InsightsApi and the fake
+    mascot/             the talking face as curve data, mouth blending, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
     signin/ home/ settings/
+    mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout
     screens/            one file per screen

@@ -49,6 +49,9 @@ enum Tokens {
         static let control: CGFloat = 48
         static let typeName: CGFloat = 76
         static let typeAmount: CGFloat = 96
+        static let mascot: CGFloat = 92
+        static let bubble: CGFloat = 230
+        static let bubbleTail: CGFloat = 12
     }
     enum Motion {
         static let durationMs: Double = 180
