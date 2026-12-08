@@ -29,14 +29,23 @@ tasks.register("generateDesignTokens") {
         val header = generatedHeader.format("generateDesignTokens")
         val colours = tokens.getValue("color")
         val dpGroups = listOf("space", "radius", "border", "shadow", "size")
+        @Suppress("UNCHECKED_CAST")
+        val fonts = tokens.getValue("font") as Map<String, Map<String, Any>>
+        @Suppress("UNCHECKED_CAST")
+        val textStyles = tokens.getValue("textStyle") as Map<String, Map<String, Any>>
 
         val kotlin = buildString {
             appendLine(header)
             appendLine("package io.github.mikhuov.expenses.design")
             appendLine()
             appendLine("import androidx.compose.ui.graphics.Color")
+            appendLine("import androidx.compose.ui.text.TextStyle")
+            appendLine("import androidx.compose.ui.text.font.Font")
+            appendLine("import androidx.compose.ui.text.font.FontFamily")
             appendLine("import androidx.compose.ui.unit.dp")
+            appendLine("import androidx.compose.ui.unit.em")
             appendLine("import androidx.compose.ui.unit.sp")
+            appendLine("import io.github.mikhuov.expenses.R")
             appendLine()
             appendLine("object Tokens {")
             appendLine("    object Colors {")
@@ -50,12 +59,24 @@ tasks.register("generateDesignTokens") {
                 tokens.getValue(group).forEach { (name, value) -> appendLine("        val ${capitalised(name)} = $value.dp") }
                 appendLine("    }")
             }
-            appendLine("    object FontSize {")
-            tokens.getValue("fontSize").forEach { (name, value) -> appendLine("        val ${capitalised(name)} = $value.sp") }
-            appendLine("    }")
             appendLine("    object Motion {")
             tokens.getValue("motion").forEach { (name, value) -> appendLine("        const val ${capitalised(name)} = $value") }
             appendLine("    }")
+            appendLine("}")
+            appendLine()
+            appendLine("object Fonts {")
+            fonts.forEach { (name, font) -> appendLine("    val ${capitalised(name)} = FontFamily(Font(R.font.${font.getValue("file")}))") }
+            appendLine("}")
+            appendLine()
+            appendLine("object TextStyles {")
+            textStyles.forEach { (name, style) ->
+                appendLine("    val ${capitalised(name)} = TextStyle(")
+                appendLine("        fontFamily = Fonts.${capitalised(style.getValue("font").toString())},")
+                appendLine("        fontSize = ${style.getValue("size")}.sp,")
+                appendLine("        letterSpacing = (${style.getValue("tracking")}).em,")
+                appendLine("        color = Tokens.Colors.${capitalised(style.getValue("color").toString())},")
+                appendLine("    )")
+            }
             appendLine("}")
         }
 
@@ -70,7 +91,7 @@ tasks.register("generateDesignTokens") {
                 appendLine("        static let $name = Color(red: ${channels[0]}, green: ${channels[1]}, blue: ${channels[2]})")
             }
             appendLine("    }")
-            (dpGroups + "fontSize").forEach { group ->
+            dpGroups.forEach { group ->
                 appendLine("    enum ${capitalised(group)} {")
                 tokens.getValue(group).forEach { (name, value) -> appendLine("        static let $name: CGFloat = $value") }
                 appendLine("    }")
@@ -78,6 +99,22 @@ tasks.register("generateDesignTokens") {
             appendLine("    enum Motion {")
             tokens.getValue("motion").forEach { (name, value) -> appendLine("        static let $name: Double = $value") }
             appendLine("    }")
+            appendLine("}")
+            appendLine()
+            appendLine("struct TextStyle {")
+            appendLine("    let fontName: String")
+            appendLine("    let size: CGFloat")
+            appendLine("    let tracking: CGFloat")
+            appendLine("    let color: Color")
+            appendLine("}")
+            appendLine()
+            appendLine("enum TextStyles {")
+            textStyles.forEach { (name, style) ->
+                val font = fonts.getValue(style.getValue("font").toString()).getValue("postScript")
+                val size = style.getValue("size").toString().toDouble()
+                val tracking = "%.3f".format(java.util.Locale.ROOT, size * style.getValue("tracking").toString().toDouble())
+                appendLine("    static let $name = TextStyle(fontName: \"$font\", size: ${style.getValue("size")}, tracking: $tracking, color: Tokens.Colors.${style.getValue("color")})")
+            }
             appendLine("}")
         }
 

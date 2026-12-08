@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import io.github.mikhuov.expenses.LocalStrings
 import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.design.BackButton
 import io.github.mikhuov.expenses.design.DisplayText
 import io.github.mikhuov.expenses.design.Eyebrow
 import io.github.mikhuov.expenses.design.PillButton
@@ -46,7 +47,7 @@ private fun AppLocale.labelKey(): TranslationKey = when (this) {
 @Composable
 fun PlaceholderScreen(titleKey: TranslationKey, onBack: (() -> Unit)? = null, onClose: (() -> Unit)? = null) {
     ScreenColumn {
-        if (onBack != null) PillButton(label = t(TranslationKey.CommonBack), onClick = onBack)
+        if (onBack != null) BackButton(label = t(TranslationKey.CommonBack), onClick = onBack)
         DisplayText(text = t(titleKey))
         Eyebrow(text = t(TranslationKey.CommonNotBuiltYet))
         if (onClose != null) PillButton(label = t(TranslationKey.CommonClose), onClick = onClose)

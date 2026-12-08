@@ -5,7 +5,9 @@ Directory level only. Paths under `app/` share the package
 
 ```
 design/
-  tokens.json           source of every colour, space, radius, size and duration
+  tokens.json           source of every colour, space, size, font and text style
+  res/font/             the font files, used by both apps
+  OFL-*.txt             the font licences
   app-ui-draft.html     static sketch of every planned screen
 translations/
   en.json, fi.json      bundled text; en.json defines the keys
@@ -35,7 +37,7 @@ app/
     Sources/Design/     generated Tokens, text styles, components
     Sources/Screens/    one file per screen
     Sources/MainShell.swift   shell, route registry
-    Sources/Support/    FlowView (observes a Kotlin flow), Localizer
+    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back
 ```
 
 Not created yet: `supabase/` (migrations, functions, database tests).
