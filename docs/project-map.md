@@ -24,7 +24,8 @@ app/
     i18n/               Translator, Strings, generated keys and bundled text
     format/             money and date formatting
     home/               Home wire types, HomeApi, the fake
-    insights/           quips: InsightsApi and the fake
+    insights/           quips: InsightsApi, the fake and the Supabase version
+    config/             backend settings and the one Supabase client
     mascot/             the talking face as curve data, mouth blending, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
@@ -46,6 +47,7 @@ app/
 supabase/
   config.jsonc          local stack settings
   migrations/           schema changes, one file each
+  functions/            Edge Functions, one folder each (`quip`)
   tests/                database tests
 
 ## Where a new thing goes

@@ -1,24 +1,18 @@
 package io.github.mikhuov.expenses.core.session
 
-import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.user.UserInfo
-import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.mikhuov.expenses.core.api.ApiResult
-import io.github.mikhuov.expenses.core.config.BackendConfig
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val RESTORE_TIMEOUT_MS = 5_000L
 
-class SupabaseAuthProvider(config: BackendConfig) : AuthProvider {
-    private val client = createSupabaseClient(config.url, config.publishableKey) {
-        install(Auth)
-    }
-
+internal class SupabaseAuthProvider(private val client: SupabaseClient) : AuthProvider {
     override suspend fun restore(): AuthUser? {
         withTimeoutOrNull(RESTORE_TIMEOUT_MS) { client.auth.awaitInitialization() }
         return client.auth.currentUserOrNull()?.toAuthUser()

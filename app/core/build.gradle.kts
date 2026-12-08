@@ -49,6 +49,7 @@ kotlin {
             dependencies {
                 api(libs.coroutines.core)
                 implementation(libs.supabase.auth)
+                implementation(libs.supabase.functions)
             }
         }
         androidMain.dependencies {

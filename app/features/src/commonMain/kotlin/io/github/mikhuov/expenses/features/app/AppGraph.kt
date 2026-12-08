@@ -1,6 +1,7 @@
 package io.github.mikhuov.expenses.features.app
 
 import io.github.mikhuov.expenses.core.config.BackendConfig
+import io.github.mikhuov.expenses.core.config.SupabaseBackend
 import io.github.mikhuov.expenses.core.config.configuredBackend
 import io.github.mikhuov.expenses.core.home.FakeHomeApi
 import io.github.mikhuov.expenses.core.home.HomeApi
@@ -14,7 +15,6 @@ import io.github.mikhuov.expenses.core.session.AuthProvider
 import io.github.mikhuov.expenses.core.session.FakeAuthProvider
 import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.session.SessionState
-import io.github.mikhuov.expenses.core.session.SupabaseAuthProvider
 import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
@@ -44,11 +44,8 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions): Ser
             insightsApi = FakeInsightsApi(),
         )
     }
-    return Services(
-        authProvider = SupabaseAuthProvider(backend),
-        homeApi = FakeHomeApi(),
-        insightsApi = FakeInsightsApi(),
-    )
+    val supabase = SupabaseBackend(backend)
+    return Services(authProvider = supabase.authProvider, homeApi = FakeHomeApi(), insightsApi = supabase.insightsApi)
 }
 
 sealed interface RootState {
@@ -74,6 +71,7 @@ class SessionGraph internal constructor(
         isOnHome = navigator.state.combine(isForeground) { navigation, foreground ->
             foreground && navigation.current == Route.Home && navigation.sheet == null
         },
+        locale = { translator.strings.value.locale },
         scope = scope,
     )
 
