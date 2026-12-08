@@ -4,11 +4,9 @@ import SwiftUI
 private let tailTipFraction: CGFloat = 0.7
 private let bubbleStartScale: CGFloat = 0.85
 
-private func mascotPath(_ segments: [PathSegment], scale: CGFloat) -> Path {
-    let left = CGFloat(MascotArt.shared.VIEW_LEFT)
-    let top = CGFloat(MascotArt.shared.VIEW_TOP)
+private func mascotPath(_ segments: [PathSegment]) -> Path {
     func point(_ x: Float, _ y: Float) -> CGPoint {
-        CGPoint(x: (CGFloat(x) - left) * scale, y: (CGFloat(y) - top) * scale)
+        CGPoint(x: CGFloat(x), y: CGFloat(y))
     }
     var path = Path()
     for segment in segments {
@@ -30,27 +28,99 @@ private func mascotPath(_ segments: [PathSegment], scale: CGFloat) -> Path {
     return path
 }
 
+private let markerSpace = CGAffineTransform(
+    a: 1, b: 0, c: 0, d: CGFloat(MascotArt.shared.MARKER_SCALE_Y),
+    tx: 0, ty: CGFloat(MascotArt.shared.MARKER_OFFSET_Y)
+)
+private let markerLine = mascotPath(MascotArt.shared.marker)
+// Stroked first and squashed after, so the line's width is squashed with it, as in the drawing.
+private let markerBody = markerLine
+    .strokedPath(StrokeStyle(lineWidth: CGFloat(MascotArt.shared.MARKER_WIDTH), lineCap: .butt, lineJoin: .bevel))
+    .applying(markerSpace)
+private let markerStreaks = mascotPath(MascotArt.shared.streaks)
+    .strokedPath(StrokeStyle(lineWidth: CGFloat(MascotArt.shared.STREAK_WIDTH)))
+    .applying(markerSpace)
+private let fogShapes = mascotPath(MascotArt.shared.fog)
+private let fogTrail = markerLine
+    .strokedPath(StrokeStyle(lineWidth: CGFloat(MascotArt.shared.FOG_TRAIL_WIDTH), lineCap: .round, lineJoin: .round))
+    .applying(markerSpace)
+
+// Drawn in screen points, so the blur radius is not scaled a second time by the drawing's transform.
+private func drawFog(in context: GraphicsContext, toView: CGAffineTransform, scale: CGFloat) {
+    context.drawLayer { fog in
+        fog.addFilter(.blur(radius: CGFloat(MascotArt.shared.FOG_BLUR) * scale))
+        fog.opacity = Double(MascotArt.shared.FOG_OPACITY)
+        fog.fill(fogShapes.applying(toView), with: .color(Tokens.Colors.mascotFog))
+    }
+    context.drawLayer { trail in
+        trail.addFilter(.blur(radius: CGFloat(MascotArt.shared.FOG_TRAIL_BLUR) * scale))
+        trail.opacity = Double(MascotArt.shared.FOG_TRAIL_OPACITY)
+        trail.fill(fogTrail.applying(toView), with: .color(Tokens.Colors.mascotFogTrail))
+    }
+}
+
+// The marker gets its own layer so the pupils can be cut out of it, leaving the fog behind them.
+private func drawMarker(in context: GraphicsContext, pupils: Path) {
+    context.drawLayer { marker in
+        marker.fill(markerBody, with: .color(Tokens.Colors.ink))
+        marker.fill(markerStreaks, with: .color(Tokens.Colors.paper.opacity(Double(MascotArt.shared.STREAK_OPACITY))))
+        marker.blendMode = .clear
+        marker.fill(pupils, with: .color(Tokens.Colors.ink))
+    }
+}
+
+private func drawInsideMouth(of art: MascotFrame, mouth: Path, in context: GraphicsContext) {
+    context.fill(mouth, with: .color(Tokens.Colors.mascotLining))
+    var inside = context
+    inside.clip(to: mouth)
+    let uvula = mascotPath(art.uvula)
+    inside.fill(mascotPath(art.throat), with: .color(Tokens.Colors.mascotThroat))
+    inside.fill(uvula, with: .color(Tokens.Colors.mascotUvula))
+    inside.stroke(uvula, with: .color(Tokens.Colors.mascotUvulaEdge), lineWidth: CGFloat(MascotArt.shared.UVULA_EDGE_WIDTH))
+    inside.fill(mascotPath(art.toothWhites), with: .color(Tokens.Colors.paper))
+}
+
+// The eye and cheek lines get a thin white halo all round and the mouth rim only outside the mouth,
+// so the lines stay readable on the black marker.
+private func drawInk(of art: MascotFrame, mouth: Path, in context: GraphicsContext) {
+    let paper = GraphicsContext.Shading.color(Tokens.Colors.paper)
+    let ink = GraphicsContext.Shading.color(Tokens.Colors.ink)
+    let evenOdd = FillStyle(eoFill: true)
+    let halo = CGFloat(MascotArt.shared.HALO_WIDTH)
+    let eyeInk = mascotPath(art.eyeInk)
+    let mouthInk = mascotPath(art.mouthInk)
+    let cheekInk = mascotPath(art.cheekInk)
+    context.stroke(eyeInk, with: paper, lineWidth: halo)
+    context.fill(eyeInk, with: ink, style: evenOdd)
+    var outside = context
+    outside.clip(to: mouth, options: .inverse)
+    outside.fill(mouthInk, with: paper, style: evenOdd)
+    outside.stroke(mouthInk, with: paper, lineWidth: halo)
+    context.fill(mouthInk, with: ink, style: evenOdd)
+    context.fill(mascotPath(art.detailInk), with: ink, style: evenOdd)
+    context.stroke(cheekInk, with: paper, lineWidth: CGFloat(MascotArt.shared.CHEEK_HALO_WIDTH))
+    context.fill(cheekInk, with: ink, style: evenOdd)
+}
+
 struct Mascot: View {
     let art: MascotFrame
 
     var body: some View {
-        let width = Tokens.Size.mascot
+        let width = Tokens.Size.mascot * CGFloat(MascotArt.shared.VIEW_WIDTH / MascotArt.shared.BODY_WIDTH)
         let height = width * CGFloat(MascotArt.shared.VIEW_HEIGHT / MascotArt.shared.VIEW_WIDTH)
         Canvas { context, size in
             let scale = size.width / CGFloat(MascotArt.shared.VIEW_WIDTH)
-            let paper = GraphicsContext.Shading.color(Tokens.Colors.paper)
-            let ink = GraphicsContext.Shading.color(Tokens.Colors.ink)
+            let toView = CGAffineTransform(scaleX: scale, y: scale)
+                .translatedBy(x: -CGFloat(MascotArt.shared.VIEW_LEFT), y: -CGFloat(MascotArt.shared.VIEW_TOP))
+            var drawing = context
+            drawing.concatenate(toView)
+            let mouth = mascotPath(art.mouth)
 
-            context.fill(mascotPath(art.eyeWhites, scale: scale), with: paper, style: FillStyle(eoFill: true))
-
-            var mouthArea = context
-            mouthArea.clip(to: mascotPath(art.mouth, scale: scale))
-            mouthArea.fill(mascotPath(art.toothWhites, scale: scale), with: paper)
-
-            for stroke in art.strokes {
-                let style = StrokeStyle(lineWidth: CGFloat(stroke.width) * scale, lineCap: .round, lineJoin: .round)
-                context.stroke(mascotPath(stroke.path, scale: scale), with: ink, style: style)
-            }
+            drawFog(in: context, toView: toView, scale: scale)
+            drawMarker(in: drawing, pupils: mascotPath(art.pupils))
+            drawing.fill(mascotPath(art.eyeWhites), with: .color(Tokens.Colors.paper), style: FillStyle(eoFill: true))
+            drawInsideMouth(of: art, mouth: mouth, in: drawing)
+            drawInk(of: art, mouth: mouth, in: drawing)
         }
         .frame(width: width, height: height)
     }
@@ -140,6 +210,6 @@ struct MascotOverlay: View {
 
 struct MascotClearance: View {
     var body: some View {
-        Spacer().frame(height: Tokens.Size.mascot)
+        Spacer().frame(height: Tokens.Size.mascot * CGFloat(MascotArt.shared.VIEW_HEIGHT / MascotArt.shared.BODY_WIDTH))
     }
 }

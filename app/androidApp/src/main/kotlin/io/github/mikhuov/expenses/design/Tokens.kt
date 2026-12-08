@@ -30,6 +30,12 @@ object Tokens {
         val TypeBlue = Color(0xFF2B6CB0)
         val TypeYellow = Color(0xFFE2B93B)
         val TypePink = Color(0xFFD6477F)
+        val MascotLining = Color(0xFFB96270)
+        val MascotThroat = Color(0xFF2B1D29)
+        val MascotUvula = Color(0xFFE29AA2)
+        val MascotUvulaEdge = Color(0xFF763D50)
+        val MascotFog = Color(0xFF9985AA)
+        val MascotFogTrail = Color(0xFF72627F)
     }
     object Space {
         val Xxs = 4.dp
@@ -58,7 +64,7 @@ object Tokens {
         val Control = 48.dp
         val TypeName = 76.dp
         val TypeAmount = 96.dp
-        val Mascot = 92.dp
+        val Mascot = 88.dp
         val Bubble = 230.dp
         val BubbleTail = 12.dp
     }

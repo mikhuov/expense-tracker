@@ -82,8 +82,11 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 ## The talking face
 
 - The face is curve data in shared Kotlin (`core/mascot`), taken from the
-  original drawings. The four mouth shapes share one structure, so the shared
-  code blends between them and squashes the eyes for a blink.
+  original drawings: a marker zigzag with a soft fog behind it, the features
+  on top. The lines are felt-tip outlines worked out from the drawn curves,
+  the same every time, so they never flicker.
+- While talking, the face swaps between four whole mouth drawings on a fixed
+  beat. They are never blended. A blink squashes the eyes.
 - `MascotModel` decides when the face shows, which quip it says and emits the
   frame to draw about thirty times a second. Both platforms only draw that
   frame, so timing and motion cannot differ between them.

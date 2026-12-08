@@ -10,6 +10,7 @@ import io.github.mikhuov.expenses.features.mascot.MASCOT_BUBBLE_MS
 import io.github.mikhuov.expenses.features.mascot.MASCOT_CHARACTER_MS
 import io.github.mikhuov.expenses.features.mascot.MASCOT_GAP_MS
 import io.github.mikhuov.expenses.features.mascot.MascotModel
+import io.github.mikhuov.expenses.features.mascot.mouthAt
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -114,13 +115,29 @@ class MascotModelTest {
     }
 
     @Test
-    fun theMouthMovesBetweenTheDrawnShapes() {
-        val closed = MascotArt.angledFrame(mouthOpen = 0f, blink = 0f)
-        val half = MascotArt.angledFrame(mouthOpen = 0.5f, blink = 0f)
-        val open = MascotArt.angledFrame(mouthOpen = 1f, blink = 0f)
-        assertEquals(closed.mouth.size, open.mouth.size)
-        assertNotEquals(closed.mouth, half.mouth)
-        assertNotEquals(half.mouth, open.mouth)
-        assertEquals(74f, open.mouth.first().x)
+    fun speechHoldsEachMouthDrawingUntilTheNextBeatAndLoops() {
+        assertEquals(MascotArt.RESTING_MOUTH, mouthAt(0))
+        assertEquals(1, mouthAt(160))
+        assertEquals(1, mouthAt(319))
+        assertEquals(3, mouthAt(700))
+        assertEquals(MascotArt.RESTING_MOUTH, mouthAt(4_000))
+        assertEquals(mouthAt(700), mouthAt(4_100 + 700))
+    }
+
+    @Test
+    fun eachMouthIsItsOwnDrawing() {
+        val resting = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 0f)
+        val wide = MascotArt.frame(mouth = 3, blink = 0f)
+        assertNotEquals(resting.mouth, wide.mouth)
+        assertEquals(74f, wide.mouth.first().x)
+        assertEquals(resting.eyeInk, wide.eyeInk)
+    }
+
+    @Test
+    fun aBlinkSquashesTheEyesButNotTheMouth() {
+        val open = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 0f)
+        val shut = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 1f)
+        assertNotEquals(open.eyeWhites, shut.eyeWhites)
+        assertEquals(open.mouthInk, shut.mouthInk)
     }
 }
