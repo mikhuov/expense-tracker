@@ -40,7 +40,10 @@ app/
     Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back
 ```
 
-Not created yet: `supabase/` (migrations, functions, database tests).
+supabase/
+  config.jsonc          local stack settings
+  migrations/           schema changes, one file each
+  tests/                database tests
 
 ## Where a new thing goes
 

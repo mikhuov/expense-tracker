@@ -19,9 +19,12 @@ enum LaunchArguments {
     static var fakeOptions: FakeOptions {
         #if DEBUG
         let defaults = UserDefaults.standard
-        return FakeOptions(signedInEmail: defaults.string(forKey: "fakeSignedInEmail"))
+        return FakeOptions(
+            signedInEmail: defaults.string(forKey: "fakeSignedInEmail"),
+            forceFake: defaults.bool(forKey: "fakeBackend")
+        )
         #else
-        return FakeOptions(signedInEmail: nil)
+        return FakeOptions(signedInEmail: nil, forceFake: false)
         #endif
     }
 }

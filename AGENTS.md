@@ -2,7 +2,8 @@
 
 Personal expense tracker. Kotlin Multiplatform core, native UI on each
 platform (Compose on Android, SwiftUI on iOS), Supabase as the whole backend.
-The app currently runs on an in-memory fake; no backend exists yet.
+Sign-in can run against Supabase; every other feature still runs on an
+in-memory fake.
 
 Read on demand, not every task:
 
@@ -113,3 +114,23 @@ Start signed in, skipping the sign-in screen:
 - iOS: `xcrun simctl launch <simulator id> io.github.mikhuov.expenses -fakeSignedInEmail demo@example.com`
 
 In the fake, the password `wrongpassword` is refused; any other is accepted.
+
+## Supabase
+
+Run from the repository root. The local stack needs a running Docker.
+
+| Command | What it does |
+|---|---|
+| `npx supabase start` | Starts the local stack and prints its URL and keys |
+| `npx supabase migration new <name>` | Creates a migration file |
+| `npx supabase migration up` | Applies new migrations locally |
+| `npx supabase test db` | Runs the database tests |
+
+- The app uses Supabase only when `app/local.properties` has `supabase.url`
+  and `supabase.publishableKey`. Without them, or when launched with the
+  fake options above, it uses the fake.
+- For the local stack on an Android emulator, run
+  `adb reverse tcp:54321 tcp:54321` once per emulator start.
+- Schema changes go through migration files only. Every table has row-level
+  security, and the app writes only through database functions.
+- Never put the secret key or the database password in the app or the repo.

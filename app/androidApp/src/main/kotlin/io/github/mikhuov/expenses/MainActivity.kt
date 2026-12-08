@@ -11,6 +11,7 @@ import io.github.mikhuov.expenses.features.app.FakeOptions
 import java.util.Locale
 
 private const val EXTRA_FAKE_SIGNED_IN_EMAIL = "fakeSignedInEmail"
+private const val EXTRA_FAKE_BACKEND = "fakeBackend"
 
 class ExpensesApplication : Application() {
     private var createdGraph: AppGraph? = null
@@ -30,6 +31,9 @@ class MainActivity : ComponentActivity() {
     private fun fakeOptions(): FakeOptions {
         val isDebuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!isDebuggable) return FakeOptions()
-        return FakeOptions(signedInEmail = intent.getStringExtra(EXTRA_FAKE_SIGNED_IN_EMAIL))
+        return FakeOptions(
+            signedInEmail = intent.getStringExtra(EXTRA_FAKE_SIGNED_IN_EMAIL),
+            forceFake = intent.getBooleanExtra(EXTRA_FAKE_BACKEND, false),
+        )
     }
 }
