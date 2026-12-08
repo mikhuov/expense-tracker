@@ -18,6 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 private const val MARGIN_MS = 500L
@@ -139,5 +140,13 @@ class MascotModelTest {
         val shut = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 1f)
         assertNotEquals(open.eyeWhites, shut.eyeWhites)
         assertEquals(open.mouthInk, shut.mouthInk)
+    }
+
+    @Test
+    fun theSameBlinkStepReusesItsDrawing() {
+        val first = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 0.5f)
+        val again = MascotArt.frame(mouth = 2, blink = 0.51f)
+        assertSame(first.eyeInk, again.eyeInk)
+        assertSame(first.pupilInk, again.pupilInk)
     }
 }

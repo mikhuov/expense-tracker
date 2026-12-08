@@ -97,7 +97,8 @@ private func drawInk(of art: MascotFrame, mouth: Path, in context: GraphicsConte
     outside.fill(mouthInk, with: paper, style: evenOdd)
     outside.stroke(mouthInk, with: paper, lineWidth: halo)
     context.fill(mouthInk, with: ink, style: evenOdd)
-    context.fill(mascotPath(art.detailInk), with: ink, style: evenOdd)
+    context.fill(mascotPath(art.pupilInk), with: ink, style: evenOdd)
+    context.fill(mascotPath(art.teethInk), with: ink, style: evenOdd)
     context.stroke(cheekInk, with: paper, lineWidth: CGFloat(MascotArt.shared.CHEEK_HALO_WIDTH))
     context.fill(cheekInk, with: ink, style: evenOdd)
 }
@@ -210,6 +211,7 @@ struct MascotOverlay: View {
 
 struct MascotClearance: View {
     var body: some View {
-        Spacer().frame(height: Tokens.Size.mascot * CGFloat(MascotArt.shared.VIEW_HEIGHT / MascotArt.shared.BODY_WIDTH))
+        let faceHeight = Tokens.Size.mascot * CGFloat(MascotArt.shared.VIEW_HEIGHT / MascotArt.shared.BODY_WIDTH)
+        Spacer().frame(height: faceHeight)
     }
 }

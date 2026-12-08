@@ -58,20 +58,19 @@ private fun flatten(segments: List<PathSegment>): List<Point> {
 }
 
 private fun curveSamples(from: Point, curve: PathSegment): List<Point> = (1..SAMPLES_PER_CURVE).map { step ->
-    val t = step.toFloat() / SAMPLES_PER_CURVE
-    val rest = 1 - t
-    val a = rest * rest * rest
-    val b = 3 * rest * rest * t
-    val c = 3 * rest * t * t
-    val d = t * t * t
+    val progress = step.toFloat() / SAMPLES_PER_CURVE
+    val remaining = 1 - progress
+    val startWeight = remaining * remaining * remaining
+    val firstControlWeight = 3 * remaining * remaining * progress
+    val secondControlWeight = 3 * remaining * progress * progress
+    val endWeight = progress * progress * progress
     Point(
-        a * from.x + b * curve.x1 + c * curve.x2 + d * curve.x,
-        a * from.y + b * curve.y1 + c * curve.y2 + d * curve.y,
+        startWeight * from.x + firstControlWeight * curve.x1 + secondControlWeight * curve.x2 + endWeight * curve.x,
+        startWeight * from.y + firstControlWeight * curve.y1 + secondControlWeight * curve.y2 + endWeight * curve.y,
     )
 }
 
-// A smooth closed curve through every point (Catmull-Rom), as cubic segments.
-private fun smoothLoop(points: List<Point>): List<PathSegment> {
+private fun catmullRomLoop(points: List<Point>): List<PathSegment> {
     val count = points.size
     val curves = points.indices.map { index ->
         val before = points[(index + count - 1) % count]
@@ -105,20 +104,20 @@ internal fun ink(guide: List<PathSegment>, width: Float, seed: Float): List<Path
     val left = mutableListOf<Point>()
     val right = mutableListOf<Point>()
     repeat(count) { index ->
-        val t = index.toFloat() / lastStep
-        val distance = t * length
+        val progress = index.toFloat() / lastStep
+        val distance = progress * length
         val centre = measured.pointAt(distance)
         val before = measured.pointAt(distance - TANGENT_REACH)
         val after = measured.pointAt(distance + TANGENT_REACH)
         val magnitude = hypot(after.x - before.x, after.y - before.y).takeIf { it > 0f } ?: 1f
         val normalX = -(after.y - before.y) / magnitude
         val normalY = (after.x - before.x) / magnitude
-        val phase = t * PI.toFloat() * 2
+        val phase = progress * PI.toFloat() * 2
         val wander = wobbleScale * (BROAD_WOBBLE * sin(phase * broadCycles + seed) + FINE_WOBBLE * sin(phase * fineCycles + seed))
         val radius = width / 2 * (1 + SLOW_PRESSURE * sin(phase * 3 + seed) + QUICK_PRESSURE * cos(phase * 7))
         left += Point(centre.x + normalX * (wander + radius), centre.y + normalY * (wander + radius))
         right += Point(centre.x + normalX * (wander - radius), centre.y + normalY * (wander - radius))
     }
-    if (measured.closed) return smoothLoop(left) + smoothLoop(right.reversed())
-    return smoothLoop(left + right.reversed())
+    if (measured.closed) return catmullRomLoop(left) + catmullRomLoop(right.reversed())
+    return catmullRomLoop(left + right.reversed())
 }

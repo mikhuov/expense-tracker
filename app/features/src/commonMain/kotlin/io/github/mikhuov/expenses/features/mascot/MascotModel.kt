@@ -118,8 +118,9 @@ class MascotModel(
             val typed = (elapsed / MASCOT_CHARACTER_MS).toInt().coerceAtMost(quip.text.length)
             val shown = if (skipTyping) quip.text.length else typed
             val isTyping = shown < quip.text.length
+            val mouth = if (isTyping) mouthAt(elapsed) else MascotArt.RESTING_MOUTH
             mutableState.update { it.copy(shownCharacters = shown) }
-            drawFrame(mouth = if (isTyping) mouthAt(elapsed) else MascotArt.RESTING_MOUTH)
+            drawFrame(mouth = mouth)
             elapsed += nextFrame()
         }
         mutableState.update { it.copy(bubbleVisible = false) }

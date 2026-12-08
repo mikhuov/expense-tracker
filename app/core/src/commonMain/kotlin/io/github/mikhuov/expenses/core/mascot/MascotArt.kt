@@ -1,5 +1,7 @@
 package io.github.mikhuov.expenses.core.mascot
 
+import kotlin.math.roundToInt
+
 enum class SegmentKind { Move, Line, Cubic, Close }
 
 data class PathSegment(
@@ -22,7 +24,8 @@ data class MascotFrame(
     val toothWhites: List<PathSegment>,
     val eyeInk: List<PathSegment>,
     val mouthInk: List<PathSegment>,
-    val detailInk: List<PathSegment>,
+    val pupilInk: List<PathSegment>,
+    val teethInk: List<PathSegment>,
     val cheekInk: List<PathSegment>,
 )
 
@@ -65,6 +68,8 @@ private fun List<PathSegment>.closedAbove(): List<PathSegment> =
         PathSegment(SegmentKind.Close)
 
 private const val BLINK_DEPTH = 0.92f
+// A blink is drawn from a few fixed steps, so each step's outlines are worked out once and reused.
+private const val BLINK_STEPS = 8
 private const val UVULA_SCALE = 0.72f
 
 object MascotArt {
@@ -155,7 +160,7 @@ object MascotArt {
         val teethRim = ink(teethLine, TEETH_INK, TEETH_SEED)
     }
 
-    private val openEyes by lazy { Eyes(closed = 0f) }
+    private val eyesByBlinkStep = List(BLINK_STEPS + 1) { step -> lazy { Eyes(closed = step.toFloat() / BLINK_STEPS) } }
 
     private val mouths by lazy {
         listOf(
@@ -188,8 +193,8 @@ object MascotArt {
 
     fun frame(mouth: Int, blink: Float): MascotFrame {
         val drawn = mouths[mouth.coerceIn(0, mouths.lastIndex)]
-        val closed = blink.coerceIn(0f, 1f)
-        val eyes = if (closed == 0f) openEyes else Eyes(closed)
+        val blinkStep = (blink.coerceIn(0f, 1f) * BLINK_STEPS).roundToInt()
+        val eyes = eyesByBlinkStep[blinkStep].value
         return MascotFrame(
             pupils = eyes.pupils,
             eyeWhites = eyes.whites,
@@ -199,7 +204,8 @@ object MascotArt {
             toothWhites = drawn.toothWhites,
             eyeInk = eyes.rims,
             mouthInk = drawn.rim,
-            detailInk = eyes.pupilRims + drawn.teethRim,
+            pupilInk = eyes.pupilRims,
+            teethInk = drawn.teethRim,
             cheekInk = cheekRim,
         )
     }

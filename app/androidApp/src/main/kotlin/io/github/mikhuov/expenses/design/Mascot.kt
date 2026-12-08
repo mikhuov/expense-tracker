@@ -89,11 +89,30 @@ private val fogPath = MascotArt.fog.toPath()
 private val markerPath = MascotArt.marker.toPath()
 private val streakPath = MascotArt.streaks.toPath()
 
+private fun blurRadius(sigma: Float) = (sigma - SIGMA_OFFSET) / SIGMA_PER_RADIUS
+
 private fun blurredPaint(color: Color, opacity: Float, sigma: Float) = android.graphics.Paint().apply {
     isAntiAlias = true
     this.color = color.copy(alpha = opacity).toArgb()
-    maskFilter = BlurMaskFilter((sigma - SIGMA_OFFSET) / SIGMA_PER_RADIUS, BlurMaskFilter.Blur.NORMAL)
+    maskFilter = BlurMaskFilter(blurRadius(sigma), BlurMaskFilter.Blur.NORMAL)
 }
+
+private val fogPaint by lazy { blurredPaint(Tokens.Colors.MascotFog, MascotArt.FOG_OPACITY, MascotArt.FOG_BLUR) }
+private val fogTrailPaint by lazy {
+    blurredPaint(Tokens.Colors.MascotFogTrail, MascotArt.FOG_TRAIL_OPACITY, MascotArt.FOG_TRAIL_BLUR).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = MascotArt.FOG_TRAIL_WIDTH
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        strokeJoin = android.graphics.Paint.Join.ROUND
+    }
+}
+private val viewBounds = Rect(
+    left = MascotArt.VIEW_LEFT,
+    top = MascotArt.VIEW_TOP,
+    right = MascotArt.VIEW_LEFT + MascotArt.VIEW_WIDTH,
+    bottom = MascotArt.VIEW_TOP + MascotArt.VIEW_HEIGHT,
+)
+private val markerLayerPaint = Paint()
 
 private fun DrawScope.inMarkerSpace(draw: DrawScope.() -> Unit) = withTransform({
     translate(top = MascotArt.MARKER_OFFSET_Y)
@@ -103,21 +122,13 @@ private fun DrawScope.inMarkerSpace(draw: DrawScope.() -> Unit) = withTransform(
 // The blur filter needs hardware support from API 28; older phones get the face without fog.
 private fun DrawScope.drawFog() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
-    val fog = blurredPaint(Tokens.Colors.MascotFog, MascotArt.FOG_OPACITY, MascotArt.FOG_BLUR)
-    val trail = blurredPaint(Tokens.Colors.MascotFogTrail, MascotArt.FOG_TRAIL_OPACITY, MascotArt.FOG_TRAIL_BLUR).apply {
-        style = android.graphics.Paint.Style.STROKE
-        strokeWidth = MascotArt.FOG_TRAIL_WIDTH
-        strokeCap = android.graphics.Paint.Cap.ROUND
-        strokeJoin = android.graphics.Paint.Join.ROUND
-    }
-    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(fogPath.asAndroidPath(), fog) }
-    inMarkerSpace { drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(markerPath.asAndroidPath(), trail) } }
+    drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(fogPath.asAndroidPath(), fogPaint) }
+    inMarkerSpace { drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPath(markerPath.asAndroidPath(), fogTrailPaint) } }
 }
 
 // The marker gets its own layer so the pupils can be cut out of it, leaving the fog behind them.
 private fun DrawScope.drawMarker(pupils: Path) {
-    val bounds = Rect(MascotArt.VIEW_LEFT, MascotArt.VIEW_TOP, MascotArt.VIEW_LEFT + MascotArt.VIEW_WIDTH, MascotArt.VIEW_TOP + MascotArt.VIEW_HEIGHT)
-    drawIntoCanvas { canvas -> canvas.saveLayer(bounds, Paint()) }
+    drawIntoCanvas { canvas -> canvas.saveLayer(viewBounds, markerLayerPaint) }
     inMarkerSpace {
         drawPath(markerPath, Tokens.Colors.Ink, style = Stroke(MascotArt.MARKER_WIDTH, cap = StrokeCap.Butt, join = StrokeJoin.Bevel))
         drawPath(streakPath, Tokens.Colors.Paper, alpha = MascotArt.STREAK_OPACITY, style = Stroke(MascotArt.STREAK_WIDTH))
@@ -151,7 +162,8 @@ private fun DrawScope.drawInk(frame: MascotFrame, mouth: Path) {
         drawPath(mouthInk, Tokens.Colors.Paper, style = halo)
     }
     drawPath(mouthInk, Tokens.Colors.Ink)
-    drawPath(frame.detailInk.toPath(PathFillType.EvenOdd), Tokens.Colors.Ink)
+    drawPath(frame.pupilInk.toPath(PathFillType.EvenOdd), Tokens.Colors.Ink)
+    drawPath(frame.teethInk.toPath(PathFillType.EvenOdd), Tokens.Colors.Ink)
     drawPath(cheekInk, Tokens.Colors.Paper, style = Stroke(MascotArt.CHEEK_HALO_WIDTH))
     drawPath(cheekInk, Tokens.Colors.Ink)
 }
@@ -265,5 +277,6 @@ fun MascotOverlay(
 
 @Composable
 fun MascotClearance() {
-    Spacer(modifier = Modifier.height(Tokens.Size.Mascot * (MascotArt.VIEW_HEIGHT / MascotArt.BODY_WIDTH)))
+    val faceHeight = Tokens.Size.Mascot * (MascotArt.VIEW_HEIGHT / MascotArt.BODY_WIDTH)
+    Spacer(modifier = Modifier.height(faceHeight))
 }
