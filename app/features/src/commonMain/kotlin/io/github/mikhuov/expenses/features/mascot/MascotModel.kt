@@ -24,17 +24,23 @@ const val MASCOT_CHARACTER_MS = 38L
 const val MASCOT_HOLD_MS = 3_000L
 const val MASCOT_QUIET_MS = 600_000L
 private const val FRAME_MS = 33L
-private const val TALK_STEP_MS = 115L
 private const val BLINK_EVERY_MS = 3_400L
 private const val BLINK_MS = 180L
-private val TALK_PATTERN = listOf(0.15f, 0.6f, 1f, 0.5f, 0.85f, 0.25f, 1f, 0.45f, 0.7f, 0.2f, 0.9f, 0.4f)
+private const val SPEECH_LOOP_MS = 4_100L
+
+// Start time and mouth drawing, from the talking-head study. Each mouth is held until the next beat.
+private val SPEECH_BEATS = listOf(
+    0L to 0, 160L to 1, 320L to 2, 480L to 1, 640L to 3, 800L to 0, 1_120L to 2, 1_280L to 1, 1_440L to 3,
+    1_600L to 2, 1_760L to 1, 1_920L to 0, 2_400L to 1, 2_560L to 3, 2_720L to 2, 2_880L to 0, 3_200L to 2,
+    3_360L to 1, 3_520L to 3, 3_680L to 1, 3_840L to 0,
+)
 
 data class MascotState(
     val faceVisible: Boolean = false,
     val bubbleVisible: Boolean = false,
     val text: String = "",
     val shownCharacters: Int = 0,
-    val frame: MascotFrame = MascotArt.angledFrame(mouthOpen = 0f, blink = 0f),
+    val frame: MascotFrame = MascotArt.frame(mouth = MascotArt.RESTING_MOUTH, blink = 0f),
 )
 
 class MascotModel(
@@ -98,7 +104,7 @@ class MascotModel(
     private suspend fun idle(durationMs: Long) {
         var elapsed = 0L
         while (elapsed < durationMs) {
-            drawFrame(mouthOpen = 0f)
+            drawFrame(mouth = MascotArt.RESTING_MOUTH)
             elapsed += nextFrame()
         }
     }
@@ -112,15 +118,16 @@ class MascotModel(
             val typed = (elapsed / MASCOT_CHARACTER_MS).toInt().coerceAtMost(quip.text.length)
             val shown = if (skipTyping) quip.text.length else typed
             val isTyping = shown < quip.text.length
+            val mouth = if (isTyping) mouthAt(elapsed) else MascotArt.RESTING_MOUTH
             mutableState.update { it.copy(shownCharacters = shown) }
-            drawFrame(mouthOpen = if (isTyping) mouthAt(elapsed) else 0f)
+            drawFrame(mouth = mouth)
             elapsed += nextFrame()
         }
         mutableState.update { it.copy(bubbleVisible = false) }
     }
 
-    private fun drawFrame(mouthOpen: Float) {
-        val frame = MascotArt.angledFrame(mouthOpen = mouthOpen, blink = blinkAt(clockMs))
+    private fun drawFrame(mouth: Int) {
+        val frame = MascotArt.frame(mouth = mouth, blink = blinkAt(clockMs))
         mutableState.update { it.copy(frame = frame) }
     }
 
@@ -135,12 +142,9 @@ class MascotModel(
     }
 }
 
-internal fun mouthAt(elapsedMs: Long): Float {
-    val step = (elapsedMs / TALK_STEP_MS).toInt()
-    val within = (elapsedMs % TALK_STEP_MS).toFloat() / TALK_STEP_MS
-    val from = TALK_PATTERN[step % TALK_PATTERN.size]
-    val to = TALK_PATTERN[(step + 1) % TALK_PATTERN.size]
-    return from + (to - from) * within
+internal fun mouthAt(elapsedMs: Long): Int {
+    val withinLoop = elapsedMs % SPEECH_LOOP_MS
+    return SPEECH_BEATS.last { (startMs, _) -> startMs <= withinLoop }.second
 }
 
 internal fun blinkAt(clockMs: Long): Float {

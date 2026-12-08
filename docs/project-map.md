@@ -26,7 +26,7 @@ app/
     home/               Home wire types, HomeApi, the fake
     insights/           quips: InsightsApi, the fake and the Supabase version
     config/             backend settings and the one Supabase client
-    mascot/             the talking face as curve data, mouth blending, blink
+    mascot/             the talking face as curve data, felt-tip outlines, four mouth drawings, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
     signin/ home/ settings/

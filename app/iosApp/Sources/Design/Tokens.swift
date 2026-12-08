@@ -21,6 +21,12 @@ enum Tokens {
         static let typeBlue = Color(red: 0.1686, green: 0.4235, blue: 0.6902)
         static let typeYellow = Color(red: 0.8863, green: 0.7255, blue: 0.2314)
         static let typePink = Color(red: 0.8392, green: 0.2784, blue: 0.4980)
+        static let mascotLining = Color(red: 0.7255, green: 0.3843, blue: 0.4392)
+        static let mascotThroat = Color(red: 0.1686, green: 0.1137, blue: 0.1608)
+        static let mascotUvula = Color(red: 0.8863, green: 0.6039, blue: 0.6353)
+        static let mascotUvulaEdge = Color(red: 0.4627, green: 0.2392, blue: 0.3137)
+        static let mascotFog = Color(red: 0.6000, green: 0.5216, blue: 0.6667)
+        static let mascotFogTrail = Color(red: 0.4471, green: 0.3843, blue: 0.4980)
     }
     enum Space {
         static let xxs: CGFloat = 4
@@ -49,7 +55,7 @@ enum Tokens {
         static let control: CGFloat = 48
         static let typeName: CGFloat = 76
         static let typeAmount: CGFloat = 96
-        static let mascot: CGFloat = 92
+        static let mascot: CGFloat = 88
         static let bubble: CGFloat = 230
         static let bubbleTail: CGFloat = 12
     }
