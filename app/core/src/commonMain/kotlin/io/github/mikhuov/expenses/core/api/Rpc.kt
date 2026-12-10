@@ -2,12 +2,10 @@ package io.github.mikhuov.expenses.core.api
 
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.exceptions.HttpRequestException
-import io.github.jan.supabase.exceptions.RestException
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import io.github.jan.supabase.postgrest.postgrest
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.serialization.ExperimentalSerializationApi
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -45,11 +43,10 @@ internal class Rpc(private val client: SupabaseClient) {
             client.postgrest.rpc(function, parameters).data
         } catch (refusal: PostgrestRestException) {
             return refused(refusal)
-        } catch (_: RestException) {
-            return ApiResult.Unavailable
-        } catch (_: HttpRequestTimeoutException) {
-            return ApiResult.Unavailable
-        } catch (_: HttpRequestException) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // No connection, a timeout, a server error, or a token supabase-kt could not refresh: try again later.
             return ApiResult.Unavailable
         }
         return decoded(body, decode)

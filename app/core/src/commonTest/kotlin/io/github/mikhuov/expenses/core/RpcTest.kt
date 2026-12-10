@@ -9,6 +9,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -20,6 +21,8 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+
+private const val TOKEN_LIFETIME_MS = 1_000L
 
 private fun refusal(code: String, details: String = "[]") =
     """{"code":"$code","message":"$code","details":${quoted(details)},"hint":null}"""
@@ -92,6 +95,27 @@ class RpcTest {
 
         val result = withContext(Dispatchers.Default) {
             backend.authProvider.restore()
+            backend.rpc.call("get_month") { }
+        }
+
+        assertEquals(ApiResult.Unavailable, result)
+    }
+
+    // A phone that slept through its token's expiry: the background refresh failed while the token was still
+    // valid, so the session still counts as signed in. supabase-kt then refreshes before the request and, when
+    // that fails too, throws its own exception.
+    @Test
+    fun anExpiredTokenThatCannotBeRefreshedIsUnavailable() = runTest {
+        parkMainDispatcher()
+        val backend = SupabaseBackend(testConfig, MemorySessionStore(), MockEngine { request ->
+            val isPasswordSignIn = request.url.parameters["grant_type"] == "password"
+            if (!isPasswordSignIn) throw IOException("offline")
+            respond(SHORT_SESSION, HttpStatusCode.OK, jsonHeaders)
+        })
+
+        val result = withContext(Dispatchers.Default) {
+            backend.authProvider.signIn("person@example.com", "secret1")
+            delay(TOKEN_LIFETIME_MS + 500)
             backend.rpc.call("get_month") { }
         }
 
