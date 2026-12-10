@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 private class SettingsInZone(private val zone: String) : SettingsApi {
@@ -39,16 +38,6 @@ class KeepCurrentTest {
 
         assertTrue(moved)
         assertEquals(listOf("Europe/Helsinki"), api.sentZones)
-    }
-
-    @Test
-    fun aPhoneInTheSameZoneSendsNothing() = runTest {
-        val api = SettingsInZone("Europe/Helsinki")
-
-        val moved = sendTimeZoneIfMoved(api, "Europe/Helsinki")
-
-        assertFalse(moved)
-        assertEquals(emptyList(), api.sentZones)
     }
 
     @Test

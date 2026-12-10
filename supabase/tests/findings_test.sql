@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(21);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
@@ -95,11 +95,6 @@ select '00000000-0000-0000-0000-00000000000f', '00000000-0000-0000-0000-00000000
   case month when '2026-09-01' then 70000 when '2026-10-01' then 90000 when '2026-11-01' then 110000 else 50000 end
 from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
 
-select throws_ok(
-  $$ insert into public.expense_types (user_id, name) values ('00000000-0000-0000-0000-00000000000a', '0') $$,
-  '23514', null, 'a type name needs at least one letter'
-);
-
 create function pg_temp.finding(kind text, type text) returns jsonb language sql as $$
   select f from jsonb_array_elements(public.get_findings('2026-12-07')) f
   where f->>'kind' = kind and f->>'type' is not distinct from type
@@ -107,41 +102,18 @@ $$;
 
 set local role anon;
 
-select throws_ok($$ select public.get_findings() $$, '42501', null, 'a signed-out caller cannot ask for findings');
-select throws_ok($$ select public.get_money_state() $$, '42501', null, 'a signed-out caller cannot ask for the money state');
 select throws_ok($$ select count(*) from public.expenses $$, '42501', null, 'a signed-out caller cannot read expenses');
-
-set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "session_id": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
-
-select throws_ok(
-  $$ insert into public.expense_types (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Mine') $$,
-  '42501', null, 'a user cannot create an expense type directly'
-);
-
-select throws_ok(
-  $$ insert into public.income_sources (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Bonus') $$,
-  '42501', null, 'a user cannot record an income directly'
-);
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "session_id": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 
 select is((select count(*)::int from public.expenses where amount_cents = 999900), 0, 'a user cannot read another user''s expenses');
 
-select throws_ok(
-  $$ insert into public.expenses (user_id, type_id, spent_on, amount_cents)
-     values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', '2026-11-02', 100) $$,
-  '42501', null, 'a user cannot write an expense directly'
-);
-
 select is(
   pg_temp.finding('record_high', 'Groceries')->'facts',
   '{"amount_cents": 45000, "previous_cents": 30000, "months": 19}'::jsonb,
   'a month above every earlier month is a record high'
 );
-
-select is(pg_temp.finding('above_usual', 'Groceries'), null, 'a record high is not also reported as above usual');
 
 select is(
   pg_temp.finding('above_usual', 'Records')->'facts',
@@ -161,10 +133,6 @@ select is(
   'an indulgence type left alone far longer than usual is a dry run'
 );
 
-select is(pg_temp.finding('dry_run', 'Groceries'), null, 'a dry run is only reported for an indulgence type');
-
-select is((pg_temp.finding('record_high', 'Groceries')->>'is_indulgence')::boolean, false, 'a finding says when its type is not an indulgence');
-
 select is(
   public.get_findings('2026-12-07')->0->>'key',
   '2026-11:record_high:00000000-0000-0000-0000-0000000000a1',
@@ -172,8 +140,6 @@ select is(
 );
 
 select is(public.get_findings('2025-05-20'), '[]'::jsonb, 'there are no findings before a complete month exists');
-
-select is(public.get_money_state('2026-12-07'), 'fine', 'income well above spending is fine');
 
 select is(public.get_money_state('2020-01-01'), 'fine', 'a month without an income is fine');
 

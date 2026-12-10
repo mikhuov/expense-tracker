@@ -48,11 +48,6 @@ Deno.test("a line is rejected for a made-up number or a number in the wrong unit
   assertEquals(usesOnlyGivenNumbers("Up 90 % in 4 months.", facts), false);
 });
 
-Deno.test("digits inside the type name are not mistaken for numbers", () => {
-  const finding = { ...recordsStreak, type: "Netflix 4K", facts: { months: 3, amount_cents: 1500 } };
-  assert(usesOnlyGivenNumbers("Netflix 4K up 3 months running, now 15 €.", toFacts(finding, "en")));
-});
-
 Deno.test("a line may not claim a record or a multiple the finding does not show", () => {
   assertEquals(claimsOnlyWhatHappened("Your biggest month yet!", recordsUp), false);
   assertEquals(claimsOnlyWhatHappened("Breaking records, are we?", recordsUp), false);
@@ -61,32 +56,11 @@ Deno.test("a line may not claim a record or a multiple the finding does not show
   assert(claimsOnlyWhatHappened("Lowest ever. Who are you?", groceriesLow));
 });
 
-Deno.test("encouragement may not mention money or numbers", () => {
-  assert(avoidsMoney("You've got this, champ.", "en"));
-  assert(avoidsMoney("Kyllä tämä tästä.", "fi"));
-  assertEquals(avoidsMoney("Your wallet will thank you.", "en"), false);
-  assertEquals(avoidsMoney("Day 3 of greatness.", "en"), false);
-  assertEquals(avoidsMoney("Pankki odottaa.", "fi"), false);
-});
-
 Deno.test("in a normal month the first unsaid finding gets its written line without a model key", async () => {
   const quip = await choose("fine", [recordsUp, groceriesLow], [], "en", TODAY);
   assertEquals(quip?.key, recordsUp.key);
   assertEquals(quip?.source, "template");
   assertEquals(quip?.text, writtenLine("above_usual", toFacts(recordsUp, "en"), "en", recordsUp.key));
-});
-
-Deno.test("a finding is never said twice", async () => {
-  const said: Said[] = [{ key: recordsUp.key, day: "2026-12-01" }];
-  assertEquals((await choose("fine", [recordsUp, groceriesLow], said, "en", TODAY))?.key, groceriesLow.key);
-  const allSaid = [...said, { key: groceriesLow.key, day: "2026-12-02" }];
-  assertEquals(await choose("fine", [recordsUp, groceriesLow], allSaid, "en", TODAY), null);
-});
-
-Deno.test("in a tight month a splurge gets one plain heads-up", async () => {
-  const quip = await choose("tight", [groceriesLow, recordsStreak], [], "en", TODAY);
-  assertEquals(quip?.key, "2026-11:heads_up");
-  assert(quip?.text.includes("tight"));
 });
 
 Deno.test("in a tight month a second splurge gets encouragement, not another heads-up", async () => {

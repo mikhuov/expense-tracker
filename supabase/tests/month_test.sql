@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(21);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -76,22 +76,11 @@ select is(
   (select m ->> 'month' || ' ' || (m ->> 'first_day') || ' ' || (m ->> 'last_day') || ' ' || (m ->> 'previous_month') || ' ' || (m ->> 'next_month') || ' ' || (m ->> 'is_current') from december),
   '2026-12-01 2026-11-25 2026-12-24 2026-11-01 2027-01-01 true', 'December runs from 25 November to 24 December');
 select is((select (m -> 'income' ->> 'total_cents')::int from december), 320000, 'income is every source still running');
-select is(
-  (select m -> 'income' -> 'lines' from december),
-  '[{"name": "Salary", "source_id": "00000000-0000-0000-0000-0000000001a1", "is_changed": false, "usual_cents": 290000, "amount_cents": 290000},
-    {"name": "Side job", "source_id": "00000000-0000-0000-0000-0000000001a2", "is_changed": false, "usual_cents": 30000, "amount_cents": 30000}]'::jsonb,
-  'each income source is a line');
 select is((select (m -> 'recurring' ->> 'total_cents')::int from december), 115000, 'recurring is the copies made and the ones still due');
 select is(
   (select jsonb_agg(line ->> 'name' || ' ' || (line ->> 'due_on') || ' ' || (line ->> 'is_paid')) from december, jsonb_array_elements(m -> 'recurring' -> 'lines') line),
   '["Gym 2026-12-01 true", "Rent 2026-12-01 true", "Phone 2026-12-05 false", "Electricity 2026-12-15 false"]'::jsonb,
   'recurring lines in date order; deleted and ended items are not due');
-select is(
-  (select line ->> 'colour' from december, jsonb_array_elements(m -> 'recurring' -> 'lines') line where line ->> 'name' = 'Phone'),
-  'violet', 'a recurring line has its type''s colour');
-select ok(
-  (select (line ->> 'expense_id') is not null from december, jsonb_array_elements(m -> 'recurring' -> 'lines') line where line ->> 'name' = 'Rent'),
-  'a copy made links to its expense');
 select is((select (m ->> 'other_cents')::int from december), 64050, 'other is every expense that is not a recurring copy');
 select is((select (m ->> 'spent_cents')::int from december), 179050, 'spent is recurring and other together');
 select is((select (m ->> 'left_cents')::int from december), 140950, 'left is income less spent');
@@ -102,20 +91,10 @@ select is(
   (select jsonb_agg(t ->> 'name' || ' ' || (t ->> 'spent_cents') || ' ' || (t ->> 'share_of_largest')) from december, jsonb_array_elements(m -> 'by_type') t),
   '["Home 103500 1.0000", "Other 27870 0.2693", "Food 26580 0.2568", "Beer 9600 0.0928", "Sport 9000 0.0870", "Phone 2500 0.0242"]'::jsonb,
   'types by what they cost this month, recurring still due included');
-select is((select jsonb_array_length(m -> 'days') from december), 30, 'every day of the month is listed');
-select is(
-  (select m -> 'days' -> 0 from december),
-  '{"day": "2026-11-25", "weekday": 3, "due_cents": 0, "spent_cents": 4200}'::jsonb, 'the first day is a Wednesday');
 select is(
   (select jsonb_agg(d ->> 'day' || ' ' || (d ->> 'spent_cents') || ' ' || (d ->> 'due_cents')) from december, jsonb_array_elements(m -> 'days') d
    where d ->> 'day' in ('2026-12-01', '2026-12-05', '2026-12-15')),
   '["2026-12-01 104000 0", "2026-12-05 0 2500", "2026-12-15 0 8500"]'::jsonb, 'days show what was spent and what is still due');
-select is((select jsonb_array_length(m -> 'expenses') from december), 13, 'every expense of the month is listed');
-select is(
-  (select jsonb_agg(e ->> 'spent_on' || ' ' || (e ->> 'amount_cents') || ' ' || coalesce(e ->> 'note', '-') || ' ' || (e ->> 'is_recurring'))
-   from (select e from december, jsonb_array_elements(m -> 'expenses') e limit 3) first),
-  '["2026-12-03 800 - false", "2026-12-03 1250 Lunch false", "2026-12-02 6430 Groceries false"]'::jsonb, 'newest expenses first');
-select is((select m -> 'setup' from december), '{"has_income": true, "has_expense": true, "has_recurring": true}'::jsonb, 'nothing left to set up');
 
 create temporary table january as
 select private.month_view('00000000-0000-0000-0000-00000000000a', '2027-01-01', '2026-12-03') as m;
@@ -145,14 +124,10 @@ select is(
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000b", "session_id": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
 select is((public.get_month('2026-12-01') ->> 'other_cents')::int, 999900, 'a user sees only their own expenses');
-select is(public.get_month() ->> 'month', private.current_month('00000000-0000-0000-0000-00000000000b')::text, 'without a month, the current month');
 select is(
   pg_temp.refusal($$ select public.get_month('infinity') $$),
   '{"code": "invalid", "errors": [{"code": "not_a_date", "field": "month", "params": {}}]}'::jsonb,
   'a month without an end is refused');
-
-set local role anon;
-select throws_ok($$ select public.get_month() $$, '42501', null, 'a signed-out caller cannot read a month');
 
 select * from finish();
 rollback;

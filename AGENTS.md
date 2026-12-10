@@ -39,7 +39,9 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   permission or dates, a bug that already happened, or a contract with
   another system (function and parameter names, the shape of an answer).
   No tests that restate the implementation, test a fake, or could never fail
-  once the feature works.
+  once the feature works. Agents may write and run any test locally while
+  developing; only the ones that meet this bar are committed, the rest stay
+  out of the repository.
 - Never commit secrets or `.env` files. Don't commit, push or create
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only

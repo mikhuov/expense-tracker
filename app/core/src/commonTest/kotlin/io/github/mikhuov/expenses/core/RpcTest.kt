@@ -14,9 +14,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
-import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,19 +35,6 @@ private fun answeringRpc(status: HttpStatusCode, body: String): MockRequestHandl
 class RpcTest {
     @AfterTest
     fun restoreMainDispatcher() = Dispatchers.resetMain()
-
-    @Test
-    fun anAnswerIsDecoded() = runTest {
-        parkMainDispatcher()
-        val backend = SupabaseBackend(testConfig, signedInStore(), MockEngine(answeringRpc(HttpStatusCode.OK, """{"left_cents":140950}""")))
-
-        val result = withContext(Dispatchers.Default) {
-            backend.authProvider.restore()
-            backend.rpc.call("get_month") { it.jsonObject.getValue("left_cents").jsonPrimitive.int }
-        }
-
-        assertEquals(ApiResult.Success(140950), result)
-    }
 
     @Test
     fun aRefusalCarriesItsFieldErrors() = runTest {

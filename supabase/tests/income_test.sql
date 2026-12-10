@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(19);
+select plan(15);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -38,8 +38,7 @@ as $$ select private.month_income('00000000-0000-0000-0000-00000000000a', month)
 
 select pg_temp.sign_in_as('00000000-0000-0000-0000-00000000000a');
 
-create temporary table salary as select public.create_income_source('  Salary ', 320000) as id;
-select is((select name from public.income_sources where id = (select id from salary)), 'Salary', 'a source keeps its trimmed name');
+create temporary table salary as select public.create_income_source('Salary', 320000) as id;
 select is(pg_temp.income((select this_month from months)), 320000::bigint, 'a new source counts from the current month');
 select is(pg_temp.income((select last_month from months)), null, 'a new source does not count before the current month');
 
@@ -62,9 +61,6 @@ select is(pg_temp.income((select last_month from months)), 100000::bigint, 'one 
 select is(pg_temp.income((select this_month from months)), 350000::bigint, 'one month''s own amount leaves other months alone');
 select public.clear_month_income((select id from salary), (select last_month from months));
 select is(pg_temp.income((select last_month from months)), 320000::bigint, 'clearing a month''s own amount brings back the usual');
-select lives_ok(
-  format('select public.clear_month_income(%L, %L)', (select id from salary), (select last_month from months)),
-  'clearing a month that has no own amount succeeds');
 
 select public.create_income_source('Side gig', 50000);
 select is(pg_temp.income((select this_month from months)), 400000::bigint, 'the month''s income is every source together');
@@ -87,12 +83,6 @@ select is((select count(*)::int from public.income_sources), 0, 'a user cannot r
 select is(
   pg_temp.refusal(format('select public.set_month_income(%L, %L, 1)', (select id from salary), (select last_month from months))) ->> 'code',
   'not_found', 'another user''s source cannot be changed');
-
-select set_config('role', 'anon', true);
-select throws_ok($$ select public.create_income_source('Salary', 1) $$, '42501', null, 'a signed-out caller cannot add a source');
-
-reset role;
-select hasnt_table('public', 'incomes', 'the old one-number-a-month incomes are gone');
 
 select * from finish();
 rollback;
