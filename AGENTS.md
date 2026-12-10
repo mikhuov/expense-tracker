@@ -29,6 +29,11 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   refusals in the real shapes. No real rule is written there.
 - Money is integer cents. No global singletons; dependencies come from
   `AppGraph` and `SessionGraph`.
+- **Comments are a last resort.** Names and structure explain the code. Never
+  write a comment that explains, restates or narrates what the code does.
+  Comment only what the code cannot show: an outside constraint such as a
+  library quirk, a platform limit or a product decision. When in doubt, leave
+  it out.
 - Never commit secrets or `.env` files. Don't commit, push or create
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
