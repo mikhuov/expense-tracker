@@ -1,4 +1,3 @@
--- The usual amount of each income source still running in a month, without any one-month amounts.
 create function private.usual_income_lines(owner_id uuid, month date)
 returns table (source_id uuid, name text, usual_cents integer, created_at timestamptz)
 language sql
@@ -17,7 +16,6 @@ as $$
   where s.user_id = owner_id and (s.ended_from is null or usual_income_lines.month < s.ended_from);
 $$;
 
--- Most used first; the built-in Other always last.
 create function public.get_types()
 returns jsonb
 language plpgsql
@@ -84,7 +82,6 @@ begin
 end;
 $$;
 
--- The items still running, and what is free each month once they are paid from the usual income.
 create function public.get_recurring()
 returns jsonb
 language plpgsql

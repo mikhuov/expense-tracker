@@ -101,9 +101,8 @@ class RpcTest {
         assertEquals(ApiResult.Unavailable, result)
     }
 
-    // A phone that slept through its token's expiry: the background refresh failed while the token was still
-    // valid, so the session still counts as signed in. supabase-kt then refreshes before the request and, when
-    // that fails too, throws its own exception.
+    // supabase-kt refreshes right before a request only if its background refresh failed while the token was
+    // still valid, and throws its own exception when that refresh fails too.
     @Test
     fun anExpiredTokenThatCannotBeRefreshedIsUnavailable() = runTest {
         parkMainDispatcher()

@@ -1,6 +1,5 @@
--- Usual amounts count from the month they were set in, and a deleted source ends from the month it was deleted in.
--- A new start day can rename the current month, leaving such a month still to come: the source would vanish from
--- the current month. Whatever was set in a month that has not begun now counts from the current month.
+-- A new start day can rename the current month, so that what was set in it now sits in a month not yet begun
+-- and the source vanishes from the current month.
 create or replace function private.move_income_to_current_month(owner_id uuid, this_month date)
 returns void
 language plpgsql

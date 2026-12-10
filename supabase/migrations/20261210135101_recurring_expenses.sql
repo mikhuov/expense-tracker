@@ -1,6 +1,4 @@
--- A recurring item makes one expense, its copy, in each of the user's months, on its day of the month.
--- next_due is the date of the next copy. Moving it past each copy made is what keeps a copy the user
--- deleted from coming back.
+-- Moving next_due past each copy made is what keeps a copy the user deleted from coming back.
 create table public.recurring_expenses (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -68,7 +66,7 @@ as $$
 declare
   errors jsonb := private.expense_amount_errors(amount_cents) || private.own_type_errors(owner_id, type_id);
 begin
-  -- The date is the one the user picked; only a day beyond the user's tomorrow cannot have happened yet.
+  -- One day of slack, since the user's date and the stored time zone can briefly disagree.
   if spent_on is null then
     errors := errors || private.field_error('spent_on', 'required');
   elsif spent_on > private.today_for(owner_id) + 1 then
@@ -98,8 +96,7 @@ as $$
     end;
 $$;
 
--- The date of a new item's first copy. A day still to come this month, or today, is this month's copy. A day
--- that has passed is this month's only if the user says so, so without an answer the user is asked.
+-- A day that has passed gets this month's copy only if the user says so; without an answer the user is asked.
 create function private.first_due(start_day integer, day integer, include_this_month boolean, today date)
 returns date
 language plpgsql
@@ -130,7 +127,6 @@ as $$
   select private.due_in_month((private.month_of(due_on, start_day) + interval '1 month')::date, start_day, day);
 $$;
 
--- Makes every copy due by today, one per month, also for months the hourly job missed, and stops after the last month.
 create function private.make_due_copies(recurring_id uuid, today date)
 returns void
 language plpgsql
@@ -215,8 +211,6 @@ begin
 end;
 $$;
 
--- Changes apply to copies still to come. Moving the day works like a new item for this month, unless this month's
--- copy was already made.
 create function public.update_recurring(
   recurring_id uuid, name text, amount_cents bigint, type_id uuid, day integer, last_month date, include_this_month boolean
 )
@@ -279,7 +273,6 @@ begin
 end;
 $$;
 
--- A deleted item makes no more copies; the copies already made stay.
 create function public.delete_recurring(recurring_id uuid)
 returns void
 language plpgsql
@@ -298,7 +291,6 @@ begin
 end;
 $$;
 
--- A deleted type's expenses and recurring items move to the built-in Other, so no spending disappears from the totals.
 create or replace function public.delete_type(type_id uuid)
 returns void
 language plpgsql

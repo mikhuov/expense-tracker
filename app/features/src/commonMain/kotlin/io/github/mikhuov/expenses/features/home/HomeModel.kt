@@ -110,7 +110,6 @@ private fun MonthView.toContent(strings: Strings): HomeContent {
     )
 }
 
-// Without income there is no share; an overspent month still shows a full bar.
 private fun fullWhen(overspent: Boolean): Double = if (overspent) 1.0 else 0.0
 
 private fun MonthView.expenseName(expense: Expense, strings: Strings): String {
@@ -119,7 +118,6 @@ private fun MonthView.expenseName(expense: Expense, strings: Strings): String {
     return type.displayName(strings)
 }
 
-// The built-in type is stored as "Other" and shown in the user's language.
 private fun TypeSpending.displayName(strings: Strings): String =
     if (isBuiltin) strings.text(TranslationKey.TypeOther) else name
 

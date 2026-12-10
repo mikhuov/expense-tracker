@@ -1,5 +1,4 @@
--- 'infinity' is a valid Postgres date, and a month or a stretch of months running to it never ends. Reads refuse
--- such a month, and findings and the money state have nothing to say about such a day.
+-- 'infinity' is a valid Postgres date, and a month or a stretch of months running to it never ends.
 create or replace function public.get_month(month date default null)
 returns jsonb
 language plpgsql

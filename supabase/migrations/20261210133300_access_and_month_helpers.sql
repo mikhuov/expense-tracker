@@ -46,8 +46,7 @@ as $$
     and p.disabled_at is null;
 $$;
 
--- No token at all is "not signed in", which the app may retry; only a token the backend has ended
--- is "session ended", which signs the app out.
+-- The app retries "not signed in" but signs out on "session ended".
 create function private.signed_in_user()
 returns uuid
 language plpgsql
@@ -151,7 +150,6 @@ as $$
     case when start_day = 1 then (month + interval '1 month' - interval '1 day')::date else month + (start_day - 2) end;
 $$;
 
--- The date a monthly day falls on in one of the user's months; a day the calendar month lacks moves to its last day.
 create function private.due_in_month(month date, start_day integer, day integer)
 returns date
 language sql
@@ -171,14 +169,12 @@ revoke execute on function private.disable_user(text), private.enable_user(text)
 revoke execute on function public.set_time_zone(text) from public, anon;
 grant execute on function public.set_time_zone(text) to authenticated;
 
--- Rows are read only through a live, enabled session.
 alter policy "A user reads their own profile" on public.profiles using ((select private.signed_in_user_or_null()) = id);
 alter policy "A user reads their own insights" on public.insights using ((select private.signed_in_user_or_null()) = user_id);
 alter policy "A user reads their own expense types" on public.expense_types using ((select private.signed_in_user_or_null()) = user_id);
 alter policy "A user reads their own expenses" on public.expenses using ((select private.signed_in_user_or_null()) = user_id);
 alter policy "A user reads their own incomes" on public.incomes using ((select private.signed_in_user_or_null()) = user_id);
 
--- Type colours and the built-in Other, which receives the expenses of deleted types.
 alter table public.expense_types
   add column colour text not null default 'neutral'
     check (colour in ('orange', 'violet', 'green', 'blue', 'yellow', 'pink', 'neutral')),

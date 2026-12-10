@@ -1,4 +1,3 @@
--- Findings and the money state follow the user's own months and date. Without a date they use the user's today.
 -- Findings describe the user's last complete month, so a figure never changes after it is said.
 create or replace function public.get_findings(as_of date default null)
 returns jsonb
@@ -268,7 +267,6 @@ as $$
   end;
 $$;
 
--- The user's own date, for whoever needs today as the user sees it, such as the quip function.
 create or replace function public.get_settings()
 returns jsonb
 language plpgsql

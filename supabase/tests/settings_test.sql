@@ -34,8 +34,6 @@ select is(
 select is(pg_temp.refusal($$ select public.set_month_start_day(0) $$) -> 'errors' -> 0 ->> 'code', 'out_of_range', 'a start day of 0 is refused');
 select is(pg_temp.refusal($$ select public.set_month_start_day(null) $$) -> 'errors' -> 0 ->> 'code', 'required', 'a start day is required');
 
--- A new start day can rename the current month: amounts set "this month" under the old day may now sit in a
--- month that has not begun. The helper is tested with fixed months; the real call depends on today's date.
 reset role;
 insert into public.income_sources (id, user_id, name, ended_from) values
   ('00000000-0000-0000-0000-0000000001b1', '00000000-0000-0000-0000-00000000000a', 'New job', null),
@@ -66,7 +64,6 @@ insert into auth.sessions (id, user_id) values ('00000000-0000-0000-0000-0000000
 set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000b", "session_id": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
 create temporary table today_b as select private.today_for('00000000-0000-0000-0000-00000000000b') as today;
--- A start day on or before today makes the current month the next calendar month; the 1st brings it back.
 select public.set_month_start_day(greatest(2, least(28, extract(day from (select today from today_b))::int)));
 select public.create_income_source('Salary', 300000);
 select public.set_month_start_day(1);

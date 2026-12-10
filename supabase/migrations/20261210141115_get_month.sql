@@ -1,4 +1,3 @@
--- One line per income source that counts in the month: its own amount for the month, or else its usual one.
 create function private.month_income_lines(owner_id uuid, month date)
 returns table (source_id uuid, name text, amount_cents integer, usual_cents integer, is_changed boolean, created_at timestamptz)
 language sql
@@ -29,8 +28,6 @@ as $$
   select sum(l.amount_cents) from private.month_income_lines(owner_id, month) l;
 $$;
 
--- Everything the month screens show, ready to display. shown_month is the first day of a month's name.
--- Recurring counts the copies made and, from the current month on, the ones still due; spent is recurring and the rest.
 create function private.month_view(owner_id uuid, shown_month date, today date)
 returns jsonb
 language sql

@@ -4,15 +4,12 @@ import io.github.mikhuov.expenses.core.api.ApiResult
 import kotlinx.serialization.Serializable
 
 interface TypesApi {
-    /** Most used first; the built-in type comes last. */
     suspend fun types(): ApiResult<List<ExpenseType>>
 
-    /** Answers the new type's id. */
     suspend fun create(type: TypeInput): ApiResult<String>
 
     suspend fun update(id: String, type: TypeInput): ApiResult<Unit>
 
-    /** The type's expenses and recurring items move to the built-in type. */
     suspend fun delete(id: String): ApiResult<Unit>
 }
 

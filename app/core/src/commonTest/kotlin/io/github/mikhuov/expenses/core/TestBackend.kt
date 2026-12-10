@@ -17,7 +17,6 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
 
 internal val testConfig = BackendConfig("https://project.supabase.co", "sb_publishable_test")
-/** A password sign-in's answer whose access token lasts one second. */
 internal const val SHORT_SESSION =
     """{"access_token":"access-2","refresh_token":"refresh-2","expires_in":1,"token_type":"bearer",
        "user":{"id":"user-1","aud":"authenticated","email":"person@example.com"}}"""

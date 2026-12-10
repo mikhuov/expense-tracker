@@ -6,7 +6,6 @@ private const val AMOUNT_SEPARATOR = '+'
 private val TERM = Regex("""(\d{1,$MAX_EURO_DIGITS})(?:[.,](\d{1,2}))?""")
 
 object AmountInput {
-    /** Reads an amount as typed, e.g. "8,46 + 1,35"; null when the text is not an amount. */
     fun toCents(text: String): Long? {
         val compact = text.filterNot { it.isWhitespace() || it == '€' }
         if (compact.isEmpty()) return null

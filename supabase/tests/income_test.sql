@@ -43,7 +43,6 @@ select is((select name from public.income_sources where id = (select id from sal
 select is(pg_temp.income((select this_month from months)), 320000::bigint, 'a new source counts from the current month');
 select is(pg_temp.income((select last_month from months)), null, 'a new source does not count before the current month');
 
--- The salary has been paid for three months already.
 reset role;
 update public.income_usual_amounts set from_month = (select this_month from months) - interval '3 months';
 -- And a later month got its own usual amount while another start day made that month the current one.

@@ -43,7 +43,6 @@ fun fieldErrorKey(error: FieldError): TranslationKey = when (error.code) {
     else -> TranslationKey.ErrorGeneric
 }
 
-/** The values a field error's text shows; a limit in cents is shown as money. */
 fun fieldErrorParams(error: FieldError): Map<String, String> {
     val maxCents = error.params["max_cents"]?.toLongOrNull() ?: return error.params
     return error.params - "max_cents" + ("amount" to MoneyFormatter.format(maxCents))

@@ -8,7 +8,7 @@ as $$
 declare
   errors jsonb := private.expense_amount_errors(amount_cents) || private.own_type_errors(owner_id, type_id);
 begin
-  -- The date is the one the user picked; only a day beyond the user's tomorrow cannot have happened yet.
+  -- One day of slack, since the user's date and the stored time zone can briefly disagree.
   if spent_on is null then
     errors := errors || private.field_error('spent_on', 'required');
   elsif not isfinite(spent_on) then

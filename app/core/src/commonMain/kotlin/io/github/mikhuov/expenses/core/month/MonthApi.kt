@@ -5,7 +5,6 @@ import io.github.mikhuov.expenses.core.expenses.Expense
 import kotlinx.serialization.Serializable
 
 interface MonthApi {
-    /** The month [month] (its first day, e.g. "2026-12-01"), or the user's current month when null. */
     suspend fun month(month: String? = null): ApiResult<MonthView>
 }
 
@@ -46,7 +45,6 @@ data class IncomeLine(
 @Serializable
 data class MonthRecurring(val totalCents: Long, val lines: List<RecurringLine>)
 
-/** A recurring item in the month: paid once its copy exists ([expenseId]), otherwise still due. */
 @Serializable
 data class RecurringLine(
     val recurringId: String,

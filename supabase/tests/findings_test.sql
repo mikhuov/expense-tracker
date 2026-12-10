@@ -12,7 +12,6 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000e', 'fifth@example.com'),
   ('00000000-0000-0000-0000-00000000000f', 'sixth@example.com');
 
--- Each test user has a live session whose id matches the user's.
 insert into auth.sessions (id, user_id) select id, id from auth.users where id::text like '00000000-0000-0000-0000-%';
 
 insert into public.expense_types (id, user_id, name, is_indulgence) values
@@ -49,7 +48,6 @@ insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-10-25', 2000),
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-11-28', 9000);
 
--- Every user's income is one salary source.
 insert into public.income_sources (id, user_id, name)
 select id, id, 'Salary' from auth.users where id::text like '00000000-0000-0000-0000-%';
 
@@ -215,7 +213,6 @@ select is(
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'spending more than the month''s income is tight');
 
--- Seventh user's month starts on the 25th, so an expense on 26 November counts in December.
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000007', 'seventh@example.com');
 insert into auth.sessions (id, user_id) values ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000007');

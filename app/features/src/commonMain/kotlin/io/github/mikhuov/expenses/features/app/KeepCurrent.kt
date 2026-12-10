@@ -9,10 +9,6 @@ import kotlinx.datetime.TimeZone
 
 internal fun deviceTimeZone(): String = TimeZone.currentSystemDefault().id
 
-/**
- * Keeps the backend's day and the screens current. Days, months and the hourly recurring copies move on while
- * the app sits in the background, so coming back sends the time zone again and loads everything again.
- */
 internal suspend fun keepCurrent(
     settingsApi: SettingsApi,
     changes: Changes,
@@ -26,7 +22,6 @@ internal suspend fun keepCurrent(
     }
 }
 
-/** The backend reads the user's dates in their time zone, so a phone now in another zone sends it. */
 internal suspend fun sendTimeZoneIfMoved(api: SettingsApi, deviceZone: String): Boolean {
     val settings = api.settings()
     if (settings !is ApiResult.Success) return false

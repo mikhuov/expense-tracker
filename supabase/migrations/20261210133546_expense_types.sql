@@ -1,4 +1,3 @@
--- Names are unique regardless of capitals: "Beer" and "beer" would be the same type to the user.
 alter table public.expense_types drop constraint expense_types_user_id_name_key;
 create unique index expense_types_user_name on public.expense_types (user_id, lower(name));
 
@@ -86,7 +85,6 @@ exception when unique_violation then
 end;
 $$;
 
--- A deleted type's expenses move to the built-in Other, so no spending disappears from the totals.
 create function public.delete_type(type_id uuid)
 returns void
 language plpgsql

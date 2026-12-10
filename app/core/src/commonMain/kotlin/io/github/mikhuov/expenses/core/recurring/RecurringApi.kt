@@ -4,10 +4,8 @@ import io.github.mikhuov.expenses.core.api.ApiResult
 import kotlinx.serialization.Serializable
 
 interface RecurringApi {
-    /** The items still running, with what they take from the usual income. */
     suspend fun recurring(): ApiResult<RecurringOverview>
 
-    /** Answers the new item's id. */
     suspend fun create(item: RecurringInput): ApiResult<String>
 
     suspend fun update(id: String, item: RecurringInput): ApiResult<Unit>
@@ -34,10 +32,7 @@ data class RecurringItem(
     val lastMonth: String? = null,
 )
 
-/**
- * [lastMonth] null means no end. [includeThisMonth] answers whether a day already past this month still
- * gets a copy; null asks the backend, which refuses with "already_due" when the question applies.
- */
+/** A null [includeThisMonth] lets the backend ask: it refuses with "already_due" when the day has passed. */
 data class RecurringInput(
     val name: String,
     val amountCents: Long,

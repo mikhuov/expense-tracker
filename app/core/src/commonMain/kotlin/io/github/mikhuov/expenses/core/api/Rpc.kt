@@ -23,7 +23,6 @@ private const val POSTGREST_CODE_PREFIX = "PGRST"
 // A request that went out before the session was ready: no user yet, or the publishable key's role.
 private val TEMPORARY_CODES = setOf("not_signed_in", "42501")
 
-// Wire types use Kotlin names; the backend's answers use snake_case keys.
 @OptIn(ExperimentalSerializationApi::class)
 internal val wireJson = Json {
     ignoreUnknownKeys = true
@@ -32,7 +31,6 @@ internal val wireJson = Json {
 
 internal val noParameters = JsonObject(emptyMap())
 
-/** Calls a database function and turns its answer, a refusal or a lost connection into an [ApiResult]. */
 internal class Rpc(private val client: SupabaseClient) {
     suspend fun <T> call(
         function: String,
@@ -46,7 +44,6 @@ internal class Rpc(private val client: SupabaseClient) {
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            // No connection, a timeout, a server error, or a token supabase-kt could not refresh: try again later.
             return ApiResult.Unavailable
         }
         return decoded(body, decode)
@@ -59,7 +56,6 @@ internal class Rpc(private val client: SupabaseClient) {
             ApiResult.Unavailable
         }
 
-    // Clearing an ended session signs the app out through the session's own "ended" signal.
     private suspend fun refused(refusal: PostgrestRestException): ApiResult<Nothing> {
         val code = refusal.code ?: return ApiResult.Unavailable
         if (code == SESSION_ENDED) client.auth.clearSession()
@@ -74,7 +70,6 @@ internal suspend inline fun <reified T> Rpc.read(function: String, parameters: J
 internal suspend fun Rpc.write(function: String, parameters: JsonObject): ApiResult<Unit> =
     call(function, parameters) { }
 
-/** For a function that creates something and answers with its new id. */
 internal suspend fun Rpc.create(function: String, parameters: JsonObject): ApiResult<String> =
     call(function, parameters) { it.jsonPrimitive.content }
 

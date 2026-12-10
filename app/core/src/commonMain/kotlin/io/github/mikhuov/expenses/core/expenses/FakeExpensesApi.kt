@@ -8,7 +8,6 @@ import io.github.mikhuov.expenses.core.api.answerAfter
 import io.github.mikhuov.expenses.core.month.FakeMonthApi
 import kotlinx.coroutines.delay
 
-/** Opens the seeded month's expenses and accepts every save, except the one scripted refusal. */
 class FakeExpensesApi(private val delayMs: Long = FAKE_DELAY_MS) : ExpensesApi {
     override suspend fun expense(id: String): ApiResult<Expense> {
         val seeded = FakeMonthApi.SEEDED_MONTH.expenses.firstOrNull { it.id == id }
@@ -34,7 +33,6 @@ class FakeExpensesApi(private val delayMs: Long = FAKE_DELAY_MS) : ExpensesApi {
     }
 
     companion object {
-        /** Saving this amount is refused, so a form's field errors can be seen without the backend. */
         const val REFUSED_AMOUNT_CENTS = 250_000L
 
         private val SCRIPTED_REFUSAL = ApiResult.Refused(

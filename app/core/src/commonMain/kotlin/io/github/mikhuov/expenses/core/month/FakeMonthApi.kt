@@ -5,7 +5,6 @@ import io.github.mikhuov.expenses.core.api.FAKE_DELAY_MS
 import io.github.mikhuov.expenses.core.api.answerAfter
 import io.github.mikhuov.expenses.core.expenses.Expense
 
-/** Answers every month with the seeded December, as the backend answered it for a made-up user on the 3rd. */
 class FakeMonthApi(private val delayMs: Long = FAKE_DELAY_MS) : MonthApi {
     override suspend fun month(month: String?): ApiResult<MonthView> = answerAfter(delayMs, SEEDED_MONTH)
 

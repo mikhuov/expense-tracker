@@ -1,9 +1,6 @@
--- A made-up month for local development only: `npx supabase db reset` loads it, `db push` never does.
--- Sign in as demo@example.com with the password demo-pass-1.
--- Everything after the user goes through the app's own database functions, so it follows the real rules.
+-- Local development only: `npx supabase db reset` loads it, `db push` never does.
 
--- A freshly reset local database has no users. Anywhere that has some, such as a hosted project, refuse rather
--- than add an account whose password is written in the repository.
+-- The demo password is in the repository, so refuse anywhere that already has users, such as a hosted project.
 do $$
 begin
   if exists (select 1 from auth.users) then
@@ -30,7 +27,7 @@ values (
   'email', now(), now(), now()
 );
 
--- The functions accept only a live session, so the seed holds one while it writes and ends it after.
+-- The functions accept only a live session.
 insert into auth.sessions (id, user_id)
 values ('d0000000-0000-0000-0000-000000000001', 'd0000000-0000-0000-0000-000000000001');
 
