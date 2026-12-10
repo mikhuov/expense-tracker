@@ -49,9 +49,12 @@ insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-10-25', 2000),
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', '2026-11-28', 9000);
 
-insert into public.incomes (user_id, month, amount_cents)
-select '00000000-0000-0000-0000-00000000000a', month::date, 200000
-from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month;
+-- Every user's income is one salary source.
+insert into public.income_sources (id, user_id, name)
+select id, id, 'Salary' from auth.users where id::text like '00000000-0000-0000-0000-%';
+
+insert into public.income_usual_amounts (user_id, source_id, from_month, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a', '2026-04-01', 200000);
 
 -- Second user: a single large month that must never show up for the first user.
 insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
@@ -66,17 +69,19 @@ insert into public.expenses (user_id, type_id, spent_on, amount_cents)
 select '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-0000000000c1', day::date, 300
 from generate_series('2026-11-06'::date, '2026-11-27', interval '7 days') as day, generate_series(1, 2);
 
-insert into public.incomes (user_id, month, amount_cents) values
-  ('00000000-0000-0000-0000-00000000000c', '2026-11-01', 1000);
+insert into public.income_usual_amounts (user_id, source_id, from_month, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000c', '2026-11-01', 1000);
 
 -- Three users, each tipping into "tight" in November 2026 through exactly one rule, with 2000 € income a month.
 -- Fourth: left over alternates 1100 and 1000 €, then falls to 400 €, under half of the usual 1050 €.
 -- Fifth: 500 € spent every month; income drops to 1600 €, under 85 % of the usual.
 -- Sixth: left over slides 1500, 1300, 1100, 900 €, three falls that took more than a quarter off.
-insert into public.incomes (user_id, month, amount_cents)
-select user_id, month::date, case when user_id = '00000000-0000-0000-0000-00000000000e' and month = '2026-11-01' then 160000 else 200000 end
-from generate_series('2026-04-01'::date, '2026-11-01', interval '1 month') as month,
-  unnest(array['00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000f']::uuid[]) as user_id;
+insert into public.income_usual_amounts (user_id, source_id, from_month, amount_cents)
+select user_id, user_id, '2026-04-01', 200000
+from unnest(array['00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000f']::uuid[]) as user_id;
+
+insert into public.income_month_amounts (user_id, source_id, month, amount_cents) values
+  ('00000000-0000-0000-0000-00000000000e', '00000000-0000-0000-0000-00000000000e', '2026-11-01', 160000);
 
 insert into public.expenses (user_id, type_id, spent_on, amount_cents)
 select '00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-0000000001d1', month::date,
@@ -117,7 +122,7 @@ select throws_ok(
 );
 
 select throws_ok(
-  $$ insert into public.incomes (user_id, month, amount_cents) values ('00000000-0000-0000-0000-00000000000a', '2026-12-01', 100) $$,
+  $$ insert into public.income_sources (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Bonus') $$,
   '42501', null, 'a user cannot record an income directly'
 );
 
