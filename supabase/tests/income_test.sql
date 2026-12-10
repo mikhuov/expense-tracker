@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(18);
+select plan(19);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -46,11 +46,17 @@ select is(pg_temp.income((select last_month from months)), null, 'a new source d
 -- The salary has been paid for three months already.
 reset role;
 update public.income_usual_amounts set from_month = (select this_month from months) - interval '3 months';
+-- And a later month got its own usual amount while another start day made that month the current one.
+insert into public.income_usual_amounts (user_id, source_id, from_month, amount_cents)
+values ('00000000-0000-0000-0000-00000000000a', (select id from salary), (select this_month from months) + interval '1 month', 330000);
 select pg_temp.sign_in_as('00000000-0000-0000-0000-00000000000a');
 
 select public.update_income_source((select id from salary), 'Salary', 350000);
 select is(pg_temp.income((select this_month from months)), 350000::bigint, 'a raise counts from the current month');
 select is(pg_temp.income((select last_month from months)), 320000::bigint, 'a raise leaves earlier months as they were');
+select is(
+  pg_temp.income(((select this_month from months) + interval '1 month')::date), 350000::bigint,
+  'a raise also replaces a usual amount saved for a later month');
 
 select public.set_month_income((select id from salary), (select last_month from months), 100000);
 select is(pg_temp.income((select last_month from months)), 100000::bigint, 'one month''s own amount wins over the usual');

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(35);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -79,6 +79,32 @@ select is(
   (select count(*)::int from cron.job where jobname = 'add-due-recurring-expenses' and schedule = '5 * * * *'), 1,
   'the job runs five minutes past every hour');
 
+-- Changing an item, on 10 December 2026.
+create temporary table loan as select gen_random_uuid() as id;
+insert into public.recurring_expenses (id, user_id, name, type_id, amount_cents, day, first_month, last_month, next_due)
+values ((select id from loan), '00000000-0000-0000-0000-00000000000a', 'Loan', '00000000-0000-0000-0000-0000000000a1', 10000, 5, '2026-06-01', '2026-08-01', '2026-09-05');
+insert into public.expenses (user_id, type_id, spent_on, amount_cents, note, recurring_id)
+select '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', month::date + 4, 10000, 'Loan', (select id from loan)
+from generate_series('2026-06-01'::date, '2026-08-01', interval '1 month') as month;
+select is(
+  pg_temp.refusal(format('select private.change_recurring(%L, %L, %L, 10000, %L, 5, %L, null, %L)',
+    '00000000-0000-0000-0000-00000000000a', (select id from loan), 'Loan', '00000000-0000-0000-0000-0000000000a1', '2027-03-01', '2026-12-10')) -> 'errors' -> 0 ->> 'code',
+  'already_due', 'extending an ended item asks about this month, as for a new item');
+select private.change_recurring('00000000-0000-0000-0000-00000000000a', (select id from loan), 'Loan', 10000, '00000000-0000-0000-0000-0000000000a1', 5, '2027-03-01', false, '2026-12-10');
+select is(
+  (select string_agg(spent_on::text, ', ' order by spent_on) from public.expenses where recurring_id = (select id from loan)),
+  '2026-06-05, 2026-07-05, 2026-08-05', 'extending an ended item does not fill in the months in between');
+select is((select next_due from public.recurring_expenses where id = (select id from loan)), '2027-01-05'::date, 'an extended item continues next month');
+
+create temporary table paper as select gen_random_uuid() as id;
+insert into public.recurring_expenses (id, user_id, name, type_id, amount_cents, day, first_month, last_month, next_due)
+values ((select id from paper), '00000000-0000-0000-0000-00000000000a', 'Paper', '00000000-0000-0000-0000-0000000000a1', 500, 20, '2026-12-01', '2026-12-01', '2026-12-20');
+select is(
+  pg_temp.refusal(format('select private.change_recurring(%L, %L, %L, 500, %L, 5, %L, false, %L)',
+    '00000000-0000-0000-0000-00000000000a', (select id from paper), 'Paper', '00000000-0000-0000-0000-0000000000a1', '2026-12-01', '2026-12-10')) -> 'errors',
+  '[{"code": "before_first", "field": "last_month", "params": {}}]'::jsonb,
+  'moving the day cannot push the first copy past an unchanged last month');
+
 -- Creating, changing and deleting.
 select pg_temp.sign_in_as('00000000-0000-0000-0000-00000000000a');
 create temporary table internet as
@@ -122,6 +148,10 @@ select lives_ok(
 select throws_ok(
   format('select private.make_due_copies(%L, %L)', (select id from internet), '2099-01-01'),
   '42501', null, 'a user cannot make copies ahead of time');
+select throws_ok(
+  format('select private.change_recurring(%L, %L, %L, 1, %L, 1, null, null, %L)', '00000000-0000-0000-0000-00000000000a',
+    (select id from internet), 'Internet', '00000000-0000-0000-0000-0000000000a1', '2099-01-01'),
+  '42501', null, 'a user cannot change an item as of another day');
 reset role;
 select private.make_due_copies((select id from internet), (private.current_month('00000000-0000-0000-0000-00000000000a') + interval '3 months')::date);
 select is((select count(*)::int from public.expenses where recurring_id = (select id from internet)), 1, 'no copies come after the last month');

@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(17);
+select plan(18);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -61,6 +61,10 @@ select is(
 select is(
   pg_temp.refusal($$ select public.add_expense('00000000-0000-0000-0000-000000000e03', 10000001, '00000000-0000-0000-0000-0000000000a1', '2026-12-01', null) $$) -> 'errors' -> 0 -> 'params',
   '{"max_cents": 10000000}'::jsonb, 'one cent over the most is refused with the most allowed');
+select is(
+  pg_temp.refusal($$ select public.add_expense('00000000-0000-0000-0000-000000000e03', 100, '00000000-0000-0000-0000-0000000000a1', '-infinity', null) $$),
+  '{"code": "invalid", "errors": [{"code": "not_a_date", "field": "spent_on", "params": {}}]}'::jsonb,
+  'a date without an end is not a date');
 select lives_ok(
   $$ select public.add_expense('00000000-0000-0000-0000-000000000e04', 10000000, '00000000-0000-0000-0000-0000000000a1', '2026-12-01', null) $$,
   'the most allowed is accepted');
