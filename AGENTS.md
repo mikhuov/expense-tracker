@@ -34,6 +34,12 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   Comment only what the code cannot show: an outside constraint such as a
   library quirk, a platform limit or a product decision. When in doubt, leave
   it out.
+- **Tests are few and must be able to fail.** Write one only when it guards
+  something that can realistically break later: a rule about money,
+  permission or dates, a bug that already happened, or a contract with
+  another system (function and parameter names, the shape of an answer).
+  No tests that restate the implementation, test a fake, or could never fail
+  once the feature works.
 - Never commit secrets or `.env` files. Don't commit, push or create
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
