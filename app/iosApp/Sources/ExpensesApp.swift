@@ -5,7 +5,8 @@ import SwiftUI
 struct ExpensesApp: App {
     private let appGraph = AppGraph(
         languageCode: Locale.preferredLanguages.first ?? "en",
-        fakeOptions: LaunchArguments.fakeOptions
+        fakeOptions: LaunchArguments.fakeOptions,
+        sessionStore: KeychainSessionStore()
     )
 
     var body: some Scene {

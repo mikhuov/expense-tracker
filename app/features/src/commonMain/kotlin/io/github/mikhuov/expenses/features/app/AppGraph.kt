@@ -15,6 +15,7 @@ import io.github.mikhuov.expenses.core.session.AuthProvider
 import io.github.mikhuov.expenses.core.session.FakeAuthProvider
 import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.session.SessionState
+import io.github.mikhuov.expenses.core.session.SessionStore
 import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
@@ -36,7 +37,7 @@ class FakeOptions(val signedInEmail: String? = null, val forceFake: Boolean = fa
 
 internal class Services(val authProvider: AuthProvider, val homeApi: HomeApi, val insightsApi: InsightsApi)
 
-internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions): Services {
+internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sessionStore: SessionStore): Services {
     if (backend == null || fakeOptions.usesFake) {
         return Services(
             authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
@@ -44,7 +45,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions): Ser
             insightsApi = FakeInsightsApi(),
         )
     }
-    val supabase = SupabaseBackend(backend)
+    val supabase = SupabaseBackend(backend, sessionStore)
     return Services(authProvider = supabase.authProvider, homeApi = FakeHomeApi(), insightsApi = supabase.insightsApi)
 }
 
@@ -80,9 +81,9 @@ class SessionGraph internal constructor(
     }
 }
 
-class AppGraph(languageCode: String, fakeOptions: FakeOptions) {
+class AppGraph(languageCode: String, fakeOptions: FakeOptions, sessionStore: SessionStore) {
     private val scope = MainScope()
-    private val services = servicesFor(configuredBackend(), fakeOptions)
+    private val services = servicesFor(configuredBackend(), fakeOptions, sessionStore)
     private val session = SessionManager(services.authProvider, scope)
     private var sessionGraph: SessionGraph? = null
     private val foreground = MutableStateFlow(true)

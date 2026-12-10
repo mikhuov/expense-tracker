@@ -20,7 +20,8 @@ app/
   core/                 shared Kotlin, no UI
     api/                ApiResult, field errors, error code to message key
     routing/            Route, MainTab, Navigator, NavigationState
-    session/            SessionState, SessionManager, AuthProvider, the fake
+    session/            SessionState, SessionManager, AuthProvider, the fake, session storage
+                        (Keychain store in iosMain, Keystore store in androidMain)
     i18n/               Translator, Strings, generated keys and bundled text
     format/             money and date formatting
     home/               Home wire types, HomeApi, the fake

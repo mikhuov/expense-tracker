@@ -2,6 +2,7 @@ package io.github.mikhuov.expenses.core.session
 
 import io.github.mikhuov.expenses.core.api.ApiResult
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,6 +17,8 @@ sealed interface SessionState {
 data class AuthUser(val id: String, val email: String)
 
 interface AuthProvider {
+    /** Fires when the backend ends the session, e.g. a refused refresh. */
+    val sessionEnded: Flow<Unit>
     suspend fun restore(): AuthUser?
     suspend fun signIn(email: String, password: String): ApiResult<AuthUser>
     suspend fun signOut()
@@ -27,6 +30,7 @@ class SessionManager(private val authProvider: AuthProvider, scope: CoroutineSco
 
     init {
         scope.launch { mutableState.compareAndSet(SessionState.Booting, signedInOrOut(authProvider.restore())) }
+        scope.launch { authProvider.sessionEnded.collect { signOutIfSignedIn() } }
     }
 
     suspend fun signIn(email: String, password: String): ApiResult<Unit> =
@@ -42,6 +46,10 @@ class SessionManager(private val authProvider: AuthProvider, scope: CoroutineSco
     suspend fun signOut() {
         mutableState.value = SessionState.SignedOut
         authProvider.signOut()
+    }
+
+    private fun signOutIfSignedIn() {
+        if (mutableState.value is SessionState.SignedIn) mutableState.value = SessionState.SignedOut
     }
 
     private fun signedInOrOut(user: AuthUser?): SessionState =
