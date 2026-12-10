@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(13);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -89,9 +89,10 @@ select is(
   '{"day": 1, "name": "Rent", "colour": "orange", "last_month": null, "amount_cents": 95000}'::jsonb, 'an item has its type''s colour');
 
 select is(
-  public.get_settings(),
+  public.get_settings() - 'today',
   '{"locale": "en", "time_zone": "Europe/Helsinki", "type_count": 4, "month_start_day": 25, "usual_income_cents": 320000}'::jsonb,
   'the settings screen''s values');
+select is(public.get_settings() ->> 'today', private.today_for('00000000-0000-0000-0000-00000000000a')::text, 'today is the date in the user''s time zone');
 
 reset role;
 delete from auth.sessions where user_id = '00000000-0000-0000-0000-00000000000a';

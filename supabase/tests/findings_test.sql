@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(27);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
@@ -214,5 +214,31 @@ select is(
 );
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'spending more than the month''s income is tight');
+
+-- Seventh user's month starts on the 25th, so an expense on 26 November counts in December.
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000007', 'seventh@example.com');
+insert into auth.sessions (id, user_id) values ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000007');
+update public.profiles set month_start_day = 25 where id = '00000000-0000-0000-0000-000000000007';
+insert into public.expense_types (id, user_id, name) values
+  ('00000000-0000-0000-0000-0000000007a1', '00000000-0000-0000-0000-000000000007', 'Books');
+insert into public.expenses (user_id, type_id, spent_on, amount_cents) values
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000007a1', '2026-08-26', 1000),
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000007a1', '2026-09-26', 2000),
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000007a1', '2026-10-26', 3000),
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-0000000007a1', '2026-11-26', 4000);
+insert into public.income_sources (id, user_id, name) values
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000007', 'Salary');
+insert into public.income_usual_amounts (user_id, source_id, from_month, amount_cents) values
+  ('00000000-0000-0000-0000-000000000007', '00000000-0000-0000-0000-000000000007', '2026-06-01', 3000);
+
+set local role authenticated;
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-000000000007", "session_id": "00000000-0000-0000-0000-000000000007", "role": "authenticated"}';
+
+select is(
+  (select f ->> 'key' || ' ' || (f -> 'facts' ->> 'amount_cents') from jsonb_array_elements(public.get_findings('2027-01-03')) f where f ->> 'kind' = 'rising_streak'),
+  '2026-12:rising_streak:00000000-0000-0000-0000-0000000007a1 4000',
+  'findings follow the user''s month: with start day 25, 26 November is in December');
+select is(public.get_money_state('2027-01-03'), 'tight', 'the money state follows the user''s month');
 
 select * from finish();
