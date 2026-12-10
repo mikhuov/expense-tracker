@@ -2,6 +2,16 @@
 -- Sign in as demo@example.com with the password demo-pass-1.
 -- Everything after the user goes through the app's own database functions, so it follows the real rules.
 
+-- A freshly reset local database has no users. Anywhere that has some, such as a hosted project, refuse rather
+-- than add an account whose password is written in the repository.
+do $$
+begin
+  if exists (select 1 from auth.users) then
+    raise exception 'seed.sql is only for a freshly reset local database';
+  end if;
+end;
+$$;
+
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
