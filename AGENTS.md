@@ -124,6 +124,7 @@ Run from the repository root. The local stack needs a running Docker.
 | `npx supabase start` | Starts the local stack and prints its URL and keys |
 | `npx supabase migration new <name>` | Creates a migration file |
 | `npx supabase migration up` | Applies new migrations locally |
+| `npx supabase db reset` | Wipes the local database, applies every migration and loads `supabase/seed.sql`: `demo@example.com`, password `demo-pass-1`, with a made-up month |
 | `npx supabase test db` | Runs the database tests |
 | `npx supabase functions serve` | Runs the Edge Functions locally |
 | `npx deno test --allow-env supabase/functions` | Runs the Edge Function tests |
