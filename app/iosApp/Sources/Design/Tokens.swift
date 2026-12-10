@@ -90,4 +90,8 @@ enum TextStyles {
     static let amountCurrency = TextStyle(fontName: "LibreFranklin-Bold", size: 22, tracking: -0.660, color: Tokens.Colors.ink)
     static let label = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.ink)
     static let fieldError = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.danger)
+    static let tag = TextStyle(fontName: "JetBrainsMono-Regular", size: 9.5, tracking: 0.760, color: Tokens.Colors.ink)
+    static let calendarAmount = TextStyle(fontName: "JetBrainsMono-Regular", size: 9, tracking: 0.000, color: Tokens.Colors.ink)
+    static let totalLabel = TextStyle(fontName: "LibreFranklin-Black", size: 15, tracking: 0.000, color: Tokens.Colors.ink)
+    static let amountTotal = TextStyle(fontName: "JetBrainsMono-Regular", size: 18, tracking: 0.000, color: Tokens.Colors.ink)
 }

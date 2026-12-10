@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 private const val VISIBLE_TYPES = 4
 private const val LATEST_EXPENSES = 3
 
-data class TypeRow(val name: String, val colour: TypeColour, val amount: String, val share: Float)
+data class TypeRow(val typeId: String, val name: String, val colour: TypeColour, val amount: String, val share: Float)
 
 data class EntryRow(val id: String, val name: String, val date: String, val amount: String)
 
@@ -114,6 +114,7 @@ private fun TypeSpending.displayName(strings: Strings): String =
     if (isBuiltin) strings.text(TranslationKey.TypeOther) else name
 
 private fun TypeSpending.toRow(strings: Strings) = TypeRow(
+    typeId = typeId,
     name = displayName(strings),
     colour = TypeColour.fromName(colour),
     amount = MoneyFormatter.format(spentCents),

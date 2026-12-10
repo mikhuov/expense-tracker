@@ -35,6 +35,8 @@ app/
     signin/ home/ settings/
     expense/            the expense form, its date sheet and delete dialog;
                         ExpenseForms keeps one form model per open form
+    month/              the Month tab and the sheet that changes one month's income
+    calendar/           the month grid shared by the date sheet and the Month tab
     mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout

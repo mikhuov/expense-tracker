@@ -154,4 +154,28 @@ object TextStyles {
         letterSpacing = (0).em,
         color = Tokens.Colors.Danger,
     )
+    val Tag = TextStyle(
+        fontFamily = Fonts.MonoRegular,
+        fontSize = 9.5.sp,
+        letterSpacing = (0.08).em,
+        color = Tokens.Colors.Ink,
+    )
+    val CalendarAmount = TextStyle(
+        fontFamily = Fonts.MonoRegular,
+        fontSize = 9.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val TotalLabel = TextStyle(
+        fontFamily = Fonts.SansBlack,
+        fontSize = 15.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val AmountTotal = TextStyle(
+        fontFamily = Fonts.MonoRegular,
+        fontSize = 18.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
 }

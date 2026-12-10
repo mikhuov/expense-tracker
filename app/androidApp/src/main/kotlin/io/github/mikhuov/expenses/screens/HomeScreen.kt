@@ -31,13 +31,18 @@ import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.t
 
 @Composable
-fun HomeScreen(model: HomeModel, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit) {
+fun HomeScreen(
+    model: HomeModel,
+    onAddExpense: () -> Unit,
+    onOpenExpense: (String) -> Unit,
+    onOpenType: (String) -> Unit,
+) {
     val state by model.state.collectAsState()
     val content = state.content
 
     ScreenColumn {
         when {
-            content != null -> HomeBody(content, onAddExpense, onOpenExpense)
+            content != null -> HomeBody(content, onAddExpense, onOpenExpense, onOpenType)
             state.failed -> {
                 ErrorNote(text = t(TranslationKey.ErrorUnavailable))
                 PillButton(label = t(TranslationKey.CommonRetry), onClick = model::refresh)
@@ -48,7 +53,12 @@ fun HomeScreen(model: HomeModel, onAddExpense: () -> Unit, onOpenExpense: (Strin
 }
 
 @Composable
-private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit) {
+private fun HomeBody(
+    content: HomeContent,
+    onAddExpense: () -> Unit,
+    onOpenExpense: (String) -> Unit,
+    onOpenType: (String) -> Unit,
+) {
     val eyebrowKey = if (content.overspent) TranslationKey.HomeOverspentEyebrow else TranslationKey.HomeEyebrow
     val leftColor = if (content.overspent) Tokens.Colors.Danger else Tokens.Colors.Ink
 
@@ -75,7 +85,13 @@ private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit, onOpenExpen
 
     Section(title = t(TranslationKey.HomeByType)) {
         content.types.forEach { type ->
-            TypeBarRow(name = type.name, share = type.share, amount = type.amount, colour = type.colour)
+            TypeBarRow(
+                name = type.name,
+                share = type.share,
+                amount = type.amount,
+                colour = type.colour,
+                onClick = { onOpenType(type.typeId) },
+            )
         }
         if (content.moreTypes > 0) {
             Eyebrow(

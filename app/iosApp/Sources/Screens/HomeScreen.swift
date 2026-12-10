@@ -5,13 +5,19 @@ struct HomeScreen: View {
     let model: HomeModel
     let onAddExpense: () -> Void
     let onOpenExpense: (String) -> Void
+    let onOpenType: (String) -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         FlowView(model.state, initial: model.state.value) { state in
             ScreenColumn {
                 if let content = state.content {
-                    HomeBody(content: content, onAddExpense: onAddExpense, onOpenExpense: onOpenExpense)
+                    HomeBody(
+                        content: content,
+                        onAddExpense: onAddExpense,
+                        onOpenExpense: onOpenExpense,
+                        onOpenType: onOpenType
+                    )
                 } else if state.failed {
                     ErrorNote(localizer.t(.errorUnavailable))
                     PillButton(label: localizer.t(.commonRetry), action: { model.refresh() })
@@ -27,6 +33,7 @@ private struct HomeBody: View {
     let content: HomeContent
     let onAddExpense: () -> Void
     let onOpenExpense: (String) -> Void
+    let onOpenType: (String) -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
@@ -51,7 +58,13 @@ private struct HomeBody: View {
 
         HomeSection(title: localizer.t(.homeByType)) {
             ForEach(content.types, id: \.name) { type in
-                TypeBarRow(name: type.name, share: type.share, amount: type.amount, colour: type.colour)
+                TypeBarRow(
+                    name: type.name,
+                    share: type.share,
+                    amount: type.amount,
+                    colour: type.colour,
+                    onClick: { onOpenType(type.typeId) }
+                )
             }
             if content.moreTypes > 0 {
                 Eyebrow(localizer.t(.homeMoreTypes, ["count": String(content.moreTypes)]))

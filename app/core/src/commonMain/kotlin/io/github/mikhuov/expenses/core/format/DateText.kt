@@ -2,7 +2,10 @@ package io.github.mikhuov.expenses.core.format
 
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
 import kotlinx.datetime.number
 
 private val MONTH_NAMES = listOf(
@@ -30,14 +33,55 @@ object DateText {
 
     fun weekdays(strings: Strings): List<String> = WEEKDAY_SHORT_NAMES.map(strings::text)
 
-    fun dayAndMonth(date: LocalDate, today: LocalDate, strings: Strings): String {
+    fun dayAndMonth(date: LocalDate, today: LocalDate, strings: Strings): String =
+        dayAndMonth(date, date.year != today.year, strings)
+
+    private fun dayAndMonth(date: LocalDate, withYear: Boolean, strings: Strings): String {
         val params = mapOf(
             "day" to date.day.toString(),
             "month" to strings.text(MONTH_SHORT_NAMES[date.month.number - 1]),
             "monthNumber" to date.month.number.toString(),
             "year" to date.year.toString(),
         )
-        val key = if (date.year == today.year) TranslationKey.DateDayMonth else TranslationKey.DateDayMonthYear
+        val key = if (withYear) TranslationKey.DateDayMonthYear else TranslationKey.DateDayMonth
         return strings.text(key, params)
+    }
+
+    fun monthTitle(month: LocalDate, withYear: Boolean, strings: Strings): String {
+        val title = if (withYear) monthAndYear(month, strings) else strings.text(MONTH_NAMES[month.month.number - 1])
+        return title.replaceFirstChar { it.uppercaseChar() }
+    }
+
+    fun range(firstDay: LocalDate, lastDay: LocalDate, withYear: Boolean, strings: Strings): String {
+        val fromYear = withYear && firstDay.year != lastDay.year
+        return strings.text(
+            TranslationKey.MonthRange,
+            mapOf("from" to dayAndMonth(firstDay, fromYear, strings), "to" to dayAndMonth(lastDay, withYear, strings)),
+        )
+    }
+
+    fun dayHeading(date: LocalDate, today: LocalDate, strings: Strings): String {
+        if (date == today) return strings.text(TranslationKey.DayToday)
+        if (date == today.minus(1, DateTimeUnit.DAY)) return strings.text(TranslationKey.DayYesterday)
+        val params = mapOf(
+            "weekday" to strings.text(WEEKDAY_SHORT_NAMES[date.dayOfWeek.isoDayNumber - 1]),
+            "day" to date.day.toString(),
+            "month" to strings.text(MONTH_SHORT_NAMES[date.month.number - 1]),
+            "monthNumber" to date.month.number.toString(),
+            "year" to date.year.toString(),
+        )
+        val key = if (date.year == today.year) TranslationKey.DateWeekdayDayMonth else TranslationKey.DateWeekdayDayMonthYear
+        return strings.text(key, params)
+    }
+
+    fun ordinalDay(day: Int, strings: Strings): String {
+        val key = when {
+            day % 100 in 11..13 -> TranslationKey.OrdinalOther
+            day % 10 == 1 -> TranslationKey.OrdinalOne
+            day % 10 == 2 -> TranslationKey.OrdinalTwo
+            day % 10 == 3 -> TranslationKey.OrdinalFew
+            else -> TranslationKey.OrdinalOther
+        }
+        return strings.text(key, mapOf("day" to day.toString()))
     }
 }

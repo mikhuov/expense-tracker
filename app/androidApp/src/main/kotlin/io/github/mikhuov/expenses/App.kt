@@ -42,6 +42,8 @@ import io.github.mikhuov.expenses.screens.DeleteExpenseDialog
 import io.github.mikhuov.expenses.screens.ExpenseDateSheet
 import io.github.mikhuov.expenses.screens.ExpenseFormScreen
 import io.github.mikhuov.expenses.screens.HomeScreen
+import io.github.mikhuov.expenses.screens.MonthIncomeSheet
+import io.github.mikhuov.expenses.screens.MonthScreen
 import io.github.mikhuov.expenses.screens.PlaceholderScreen
 import io.github.mikhuov.expenses.screens.SettingsScreen
 import io.github.mikhuov.expenses.screens.SignInScreen
@@ -154,14 +156,20 @@ private fun RouteContent(route: Route, graph: SessionGraph) {
     val navigator = graph.navigator
     val forms = graph.expenseForms
     when (route) {
-        Route.Home -> HomeScreen(graph.home, onAddExpense = forms::openNew, onOpenExpense = forms::openExisting)
-        Route.Month -> PlaceholderScreen(TranslationKey.MonthTitle)
+        Route.Home -> HomeScreen(
+            graph.home,
+            onAddExpense = forms::openNew,
+            onOpenExpense = forms::openExisting,
+            onOpenType = graph.month::showType,
+        )
+        Route.Month -> MonthScreen(graph.month, onAddExpense = forms::openNew, onOpenExpense = forms::openExisting)
         Route.Recurring -> PlaceholderScreen(TranslationKey.RecurringTitle)
         Route.Settings -> SettingsScreen(graph.settings, onOpenTypes = { navigator.push(Route.Types) })
         Route.Types -> PlaceholderScreen(TranslationKey.TypesTitle, onBack = { navigator.back() })
         is Route.ExpenseForm -> forms.model(route.expenseId)?.let { ExpenseFormScreen(it, onBack = { navigator.back() }) }
         is Route.ExpenseDate -> forms.model(route.expenseId)?.let { ExpenseDateSheet(it) }
         is Route.DeleteExpense -> forms.model(route.expenseId)?.let { DeleteExpenseDialog(it) }
+        is Route.MonthIncome -> graph.month.incomeEditor(route.sourceId)?.let { MonthIncomeSheet(it) }
     }
 }
 

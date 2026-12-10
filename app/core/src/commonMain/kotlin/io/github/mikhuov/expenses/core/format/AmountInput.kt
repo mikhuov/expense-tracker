@@ -3,6 +3,7 @@ package io.github.mikhuov.expenses.core.format
 private const val CENTS_PER_EURO = 100
 private const val MAX_EURO_DIGITS = 12
 private const val AMOUNT_SEPARATOR = '+'
+private const val UNFINISHED_ENDINGS = " ,.+"
 private val TERM = Regex("""(\d{1,$MAX_EURO_DIGITS})(?:[.,](\d{1,2}))?""")
 
 object AmountInput {
@@ -13,6 +14,11 @@ object AmountInput {
         val cents = terms.mapNotNull(::termToCents)
         if (cents.size != terms.size) return null
         return cents.sum()
+    }
+
+    fun isUnreadable(text: String): Boolean {
+        val typed = text.trimEnd { it in UNFINISHED_ENDINGS }
+        return typed.isNotBlank() && toCents(typed) == null
     }
 
     fun toText(cents: Long): String {

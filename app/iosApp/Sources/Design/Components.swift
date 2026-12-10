@@ -47,6 +47,7 @@ extension TypeColour {
 
 struct AppCard<Content: View>: View {
     var background: Color = Tokens.Colors.paper
+    var isRaised: Bool = true
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -55,7 +56,7 @@ struct AppCard<Content: View>: View {
             .padding(Tokens.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
             .surface(shape, fill: background)
-            .hardShadow(shape, offset: Tokens.Shadow.regular)
+            .hardShadow(shape, offset: isRaised ? Tokens.Shadow.regular : 0)
     }
 }
 
@@ -190,6 +191,8 @@ private let currencySign = "€"
 private let openMark = "▾"
 private let previousMark = "‹"
 private let nextMark = "›"
+private let closedMark = "▸"
+private let detailSeparator = "·"
 private let scrimOpacity = 0.4
 
 private struct FieldErrorText: View {
@@ -292,7 +295,7 @@ struct TypeChips: View {
             Eyebrow(label)
             FlowLayout(spacing: Tokens.Space.xs) {
                 ForEach(chips, id: \.id) { chip in
-                    TypeChipButton(chip: chip, action: { onSelect(chip.id) })
+                    ChipButton(name: chip.name, colour: chip.colour, isSelected: chip.isSelected, action: { onSelect(chip.id) })
                 }
             }
             if let error {
@@ -302,20 +305,36 @@ struct TypeChips: View {
     }
 }
 
-private struct TypeChipButton: View {
-    let chip: TypeChip
+struct FilterChips: View {
+    let chips: [FilterChip]
+    let onSelect: (String?) -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Tokens.Space.xs) {
+                ForEach(chips, id: \.self) { chip in
+                    ChipButton(name: chip.name, colour: chip.colour, isSelected: chip.isSelected, action: { onSelect(chip.typeId) })
+                }
+            }
+        }
+    }
+}
+
+private struct ChipButton: View {
+    let name: String
+    let colour: TypeColour?
+    let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
-        let background = chip.isSelected ? Tokens.Colors.ink : Tokens.Colors.paper
-        let content = chip.isSelected ? Tokens.Colors.paper : Tokens.Colors.ink
+        let background = isSelected ? Tokens.Colors.ink : Tokens.Colors.paper
+        let content = isSelected ? Tokens.Colors.paper : Tokens.Colors.ink
         Button(action: action) {
             HStack(spacing: Tokens.Space.xs) {
-                Circle()
-                    .fill(chip.colour.color)
-                    .overlay(Circle().strokeBorder(content, lineWidth: Tokens.Border.thin))
-                    .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
-                Text(chip.name).textStyle(TextStyles.label, color: content)
+                if let colour {
+                    TypeDot(colour: colour, edge: content)
+                }
+                Text(name).textStyle(TextStyles.label, color: content)
             }
             .padding(.horizontal, Tokens.Space.m)
             .padding(.vertical, Tokens.Space.xs)
@@ -394,28 +413,201 @@ struct LedgerRow: View {
     var onClick: (() -> Void)?
 
     var body: some View {
-        if let onClick {
-            Button(action: onClick) { row }
-                .buttonStyle(PressableButtonStyle(haptic: false))
-        } else {
-            row
+        Tappable(onClick: onClick) {
+            HStack(alignment: .center, spacing: Tokens.Space.xs) {
+                RowLabel(text: label, style: TextStyles.body)
+                if let detail {
+                    Text(detail).textStyle(TextStyles.small, color: Tokens.Colors.muted).fixedSize()
+                }
+                DottedLeader()
+                Text(amount).textStyle(TextStyles.amount, color: Tokens.Colors.ink).fixedSize()
+            }
+            .padding(.vertical, Tokens.Space.xs)
         }
     }
+}
 
-    private var row: some View {
+private struct RowLabel: View {
+    let text: String
+    let style: TextStyle
+    var color: Color?
+
+    var body: some View {
+        Text(text).textStyle(style, color: color).lineLimit(1)
+    }
+}
+
+private struct DottedLeader: View {
+    var body: some View {
         let dot = Tokens.Border.regular
-        return HStack(alignment: .center, spacing: Tokens.Space.xs) {
-            Text(label).textStyle(TextStyles.body, color: Tokens.Colors.ink)
-            if let detail {
-                Text(detail).textStyle(TextStyles.small, color: Tokens.Colors.muted)
-            }
-            HorizontalLine()
-                .stroke(Tokens.Colors.leader, style: StrokeStyle(lineWidth: dot, dash: [dot, dot * 2]))
-                .frame(height: dot)
-            Text(amount).textStyle(TextStyles.amount, color: Tokens.Colors.ink)
+        HorizontalLine()
+            .stroke(Tokens.Colors.leader, style: StrokeStyle(lineWidth: dot, dash: [dot, dot * 2]))
+            .frame(minWidth: Tokens.Space.l, maxHeight: dot)
+            .layoutPriority(-1)
+    }
+}
+
+private struct TypeDot: View {
+    let colour: TypeColour
+    var edge: Color = Tokens.Colors.ink
+
+    var body: some View {
+        Circle()
+            .fill(colour.color)
+            .overlay(Circle().strokeBorder(edge, lineWidth: Tokens.Border.thin))
+            .frame(width: Tokens.Size.dot, height: Tokens.Size.dot)
+    }
+}
+
+private struct Tappable<Content: View>: View {
+    let onClick: (() -> Void)?
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let onClick {
+            Button(action: onClick) { content().contentShape(Rectangle()) }
+                .buttonStyle(PressableButtonStyle(haptic: false))
+        } else {
+            content()
         }
-        .padding(.vertical, Tokens.Space.xs)
-        .contentShape(Rectangle())
+    }
+}
+
+struct ExpandableLedgerRow: View {
+    let label: String
+    let amount: String
+    let isOpen: Bool
+    let onToggle: () -> Void
+
+    var body: some View {
+        Tappable(onClick: onToggle) {
+            HStack(spacing: Tokens.Space.xs) {
+                HStack(spacing: Tokens.Space.xxs) {
+                    RowLabel(text: label, style: TextStyles.body)
+                    Text(isOpen ? openMark : closedMark).textStyle(TextStyles.tag).fixedSize()
+                }
+                DottedLeader()
+                Text(amount).textStyle(TextStyles.amount).fixedSize()
+            }
+            .padding(.vertical, Tokens.Space.xs)
+        }
+    }
+}
+
+struct BreakdownRow: View {
+    let label: String
+    let amount: String
+    var detail: String?
+    var isDue: Bool = false
+    var onClick: (() -> Void)?
+
+    var body: some View {
+        let color = isDue ? Tokens.Colors.muted : Tokens.Colors.ink
+        Tappable(onClick: onClick) {
+            HStack(spacing: Tokens.Space.xs) {
+                HStack(spacing: Tokens.Space.xxs) {
+                    RowLabel(text: label, style: TextStyles.small, color: color)
+                    if let detail {
+                        Text("\(detailSeparator) \(detail)").textStyle(TextStyles.small).fixedSize()
+                    }
+                }
+                DottedLeader()
+                Text(amount).textStyle(TextStyles.amount, color: color).fixedSize()
+            }
+            .padding(.leading, Tokens.Space.m)
+            .padding(.vertical, Tokens.Space.xxs)
+        }
+    }
+}
+
+struct TotalRow: View {
+    let label: String
+    let amount: String
+    var isNegative: Bool = false
+    var hasRule: Bool = true
+
+    var body: some View {
+        let color = isNegative ? Tokens.Colors.danger : Tokens.Colors.ink
+        VStack(spacing: 0) {
+            if hasRule {
+                Rectangle()
+                    .fill(Tokens.Colors.ink)
+                    .frame(height: Tokens.Border.regular)
+                    .padding(.top, Tokens.Space.xs)
+                    .padding(.bottom, Tokens.Space.s)
+            }
+            HStack(spacing: 0) {
+                Text(label).textStyle(TextStyles.totalLabel, color: color)
+                Spacer()
+                Text(amount).textStyle(TextStyles.amountTotal, color: color)
+            }
+        }
+    }
+}
+
+struct DotLedgerRow: View {
+    let label: String
+    let amount: String
+    let colour: TypeColour
+    var tag: String?
+    var onClick: (() -> Void)?
+
+    var body: some View {
+        Tappable(onClick: onClick) {
+            HStack(spacing: 0) {
+                TypeDot(colour: colour)
+                RowLabel(text: label, style: TextStyles.body)
+                    .padding(.leading, Tokens.Space.xs)
+                if let tag {
+                    Text(tag.uppercased())
+                        .textStyle(TextStyles.tag)
+                        .fixedSize()
+                        .padding(.horizontal, Tokens.Space.xxs)
+                        .padding(.vertical, Tokens.Border.thin)
+                        .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+                        .padding(.leading, Tokens.Space.xs)
+                }
+                DottedLeader().padding(.horizontal, Tokens.Space.xs).layoutPriority(-1)
+                Text(amount).textStyle(TextStyles.amount).fixedSize()
+            }
+            .padding(.vertical, Tokens.Space.xs)
+        }
+    }
+}
+
+struct SegmentedControl: View {
+    let options: [String]
+    let selectedIndex: Int
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                let isOn = index == selectedIndex
+                Button(action: { onSelect(index) }) {
+                    Text(option)
+                        .textStyle(TextStyles.label, color: isOn ? Tokens.Colors.paper : Tokens.Colors.ink)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, Tokens.Space.xs)
+                        .background(Capsule().fill(isOn ? Tokens.Colors.ink : Tokens.Colors.paper))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(PressableButtonStyle(haptic: false))
+            }
+        }
+        .padding(Tokens.Space.xxs)
+        .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+    }
+}
+
+struct Fab: View {
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        PillButton(label: label, variant: .accent, action: action)
+            .padding(.trailing, Tokens.Space.l)
+            .padding(.bottom, Tokens.Size.control + Tokens.Space.xl)
     }
 }
 
@@ -451,8 +643,13 @@ struct TypeBarRow: View {
     let share: Float
     let amount: String
     let colour: TypeColour
+    var onClick: (() -> Void)?
 
     var body: some View {
+        Tappable(onClick: onClick) { row }
+    }
+
+    private var row: some View {
         HStack(spacing: 0) {
             Text(name)
                 .textStyle(TextStyles.body, color: Tokens.Colors.ink)
@@ -502,9 +699,12 @@ struct ScreenColumn<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Tokens.Space.m, content: content)
-                .padding(Tokens.Space.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: Tokens.Space.m) {
+                content()
+                Spacer().frame(height: Tokens.Size.control + Tokens.Space.xxl)
+            }
+            .padding(Tokens.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Tokens.Colors.paper)
     }
@@ -528,6 +728,7 @@ private struct RoundIconButton: View {
 
 struct MonthHeader: View {
     let title: String
+    var caption: String?
     let onPrevious: () -> Void
     let onNext: () -> Void
 
@@ -535,7 +736,12 @@ struct MonthHeader: View {
         HStack(spacing: 0) {
             RoundIconButton(mark: previousMark, action: onPrevious)
             Spacer()
-            TitleText(title)
+            VStack(spacing: 0) {
+                if let caption {
+                    Eyebrow(caption)
+                }
+                TitleText(title)
+            }
             Spacer()
             RoundIconButton(mark: nextMark, action: onNext)
         }
@@ -586,18 +792,39 @@ private struct CalendarDayButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        if day.isOutside {
+            cell
+        } else {
+            Button(action: action) { cell.contentShape(Rectangle()) }
+                .buttonStyle(PressableButtonStyle(haptic: false))
+        }
+    }
+
+    private var labelColor: Color {
+        if day.isOutside { return Tokens.Colors.line }
+        return day.isToday ? Tokens.Colors.paper : Tokens.Colors.ink
+    }
+
+    private var cell: some View {
+        let ringGap = Tokens.Border.thin + Tokens.Border.regular / 2
+        return VStack(spacing: 0) {
             Text(day.label)
-                .textStyle(TextStyles.label, color: day.isToday ? Tokens.Colors.paper : Tokens.Colors.ink)
+                .textStyle(TextStyles.label, color: labelColor)
                 .frame(width: Tokens.Size.calendarMark, height: Tokens.Size.calendarMark)
                 .background(Circle().fill(day.isToday ? Tokens.Colors.ink : Color.clear))
-                .padding(Tokens.Border.regular + Tokens.Border.thin)
-                .overlay(Circle().strokeBorder(day.isSelected ? Tokens.Colors.violet : Color.clear, lineWidth: Tokens.Border.regular))
-                .padding(.top, Tokens.Space.xxs)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .contentShape(Rectangle())
+                .background(
+                    Circle()
+                        .stroke(day.isSelected ? Tokens.Colors.violet : Color.clear, lineWidth: Tokens.Border.regular)
+                        .padding(-ringGap)
+                )
+            if let amount = day.amount {
+                Text(amount)
+                    .textStyle(TextStyles.calendarAmount, color: day.isAmountDue ? Tokens.Colors.leader : Tokens.Colors.ink)
+                    .padding(.top, Tokens.Border.regular + Tokens.Border.thin)
+            }
         }
-        .buttonStyle(PressableButtonStyle(haptic: false))
+        .padding(.top, Tokens.Space.xxs)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 }
 
