@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(12);
+select plan(13);
 
 create function pg_temp.refusal(statement text) returns jsonb
 language plpgsql
@@ -38,6 +38,11 @@ select pg_temp.sign_in_as('00000000-0000-0000-0000-00000000000a');
 select public.add_expense('00000000-0000-0000-0000-000000000e01', 846, '00000000-0000-0000-0000-0000000000a1', '2026-12-09', '  Lunch  ');
 select public.add_expense('00000000-0000-0000-0000-000000000e01', 846, '00000000-0000-0000-0000-0000000000a1', '2026-12-09', 'Lunch');
 select is((select count(*)::int from public.expenses where id = '00000000-0000-0000-0000-000000000e01'), 1, 'sending the same expense again stores it once');
+
+select public.add_expense('00000000-0000-0000-0000-000000000e01', 1200, '00000000-0000-0000-0000-0000000000a1', '2026-12-08', 'Lunch out');
+select is(
+  (select amount_cents || ' ' || spent_on || ' ' || note from public.expenses where id = '00000000-0000-0000-0000-000000000e01'),
+  '1200 2026-12-08 Lunch out', 'an expense sent again after a lost answer keeps the values sent last');
 
 select is(
   pg_temp.refusal($$ select public.add_expense('00000000-0000-0000-0000-000000000e03', 25000000, '00000000-0000-0000-0000-0000000000a1', '2031-01-01', null) $$),
