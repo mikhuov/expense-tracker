@@ -97,3 +97,25 @@ fun <T : Any> BoxScope.SheetHost(sheet: T?, onDismiss: () -> Unit, content: @Com
         }
     }
 }
+
+@Composable
+fun <T : Any> BoxScope.DialogHost(dialog: T?, onDismiss: () -> Unit, content: @Composable (T) -> Unit) {
+    var lastDialog by remember { mutableStateOf(dialog) }
+    if (dialog != null) lastDialog = dialog
+    val fade = tween<Float>(Tokens.Motion.DurationMs)
+
+    AnimatedVisibility(visible = dialog != null, enter = fadeIn(fade), exit = fadeOut(fade)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Tokens.Colors.Ink.copy(alpha = SCRIM_ALPHA))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                .padding(horizontal = Tokens.Space.Xl),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(modifier = Modifier.pointerInput(Unit) { detectTapGestures { } }) {
+                lastDialog?.let { content(it) }
+            }
+        }
+    }
+}

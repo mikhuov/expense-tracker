@@ -18,19 +18,23 @@ app/
   build.gradle.kts      the two generator tasks
   gradle/libs.versions.toml   every version number
   core/                 shared Kotlin, no UI
-    api/                ApiResult, field errors, error code to message key
+    api/                ApiResult, field errors, error code to message key, Rpc (calls a database function)
     routing/            Route, MainTab, Navigator, NavigationState
     session/            SessionState, SessionManager, AuthProvider, the fake, session storage
                         (Keychain store in iosMain, Keystore store in androidMain)
     i18n/               Translator, Strings, generated keys and bundled text
-    format/             money and date formatting
-    home/               Home wire types, HomeApi, the fake
+    format/             money, amount input and date formatting
+    month/ expenses/ types/ income/ recurring/ settings/
+                        one per backend area: wire types, the API interface, its fake
+                        and its Supabase version (types/ also holds TypeColour)
     insights/           quips: InsightsApi, the fake and the Supabase version
     config/             backend settings and the one Supabase client
     mascot/             the talking face as curve data, felt-tip outlines, four mouth drawings, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
     signin/ home/ settings/
+    expense/            the expense form, its date sheet and delete dialog;
+                        ExpenseForms keeps one form model per open form
     mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout
@@ -56,7 +60,7 @@ supabase/
 | Adding | Goes in |
 |---|---|
 | A screen | Model and state in `features/<name>/`, a route in `core/routing/Route.kt`, a view in `androidApp/screens/` and `iosApp/Sources/Screens/`, a case in both route registries |
-| Data for a screen | Wire types, an API interface and its fake in `core/<name>/`; wired in `features/app/AppGraph.kt` |
+| Data for a screen | Wire types, an API interface, its fake and its Supabase version in `core/<name>/`; wired in `features/app/AppGraph.kt` |
 | A component | Both `design/Components` files, same name and parameters |
 | A colour or size | `design/tokens.json`, then regenerate |
 | Visible text | Every file in `translations/`, then regenerate |

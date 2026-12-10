@@ -4,13 +4,14 @@ import SwiftUI
 struct HomeScreen: View {
     let model: HomeModel
     let onAddExpense: () -> Void
+    let onOpenExpense: (String) -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         FlowView(model.state, initial: model.state.value) { state in
             ScreenColumn {
                 if let content = state.content {
-                    HomeBody(content: content, onAddExpense: onAddExpense)
+                    HomeBody(content: content, onAddExpense: onAddExpense, onOpenExpense: onOpenExpense)
                 } else if state.failed {
                     ErrorNote(localizer.t(.errorUnavailable))
                     PillButton(label: localizer.t(.commonRetry), action: { model.refresh() })
@@ -25,6 +26,7 @@ struct HomeScreen: View {
 private struct HomeBody: View {
     let content: HomeContent
     let onAddExpense: () -> Void
+    let onOpenExpense: (String) -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
@@ -57,7 +59,7 @@ private struct HomeBody: View {
             }
         }
         EntrySection(title: localizer.t(.homeComingUp), entries: content.upcoming)
-        EntrySection(title: localizer.t(.homeLatest), entries: content.latest)
+        EntrySection(title: localizer.t(.homeLatest), entries: content.latest, onOpen: onOpenExpense)
         MascotClearance()
     }
 }
@@ -65,12 +67,13 @@ private struct HomeBody: View {
 private struct EntrySection: View {
     let title: String
     let entries: [EntryRow]
+    var onOpen: ((String) -> Void)?
 
     var body: some View {
         if !entries.isEmpty {
             HomeSection(title: title) {
                 ForEach(entries, id: \.id) { entry in
-                    LedgerRow(label: entry.name, amount: entry.amount, detail: entry.date)
+                    LedgerRow(label: entry.name, amount: entry.amount, detail: entry.date, onClick: onOpen.map { open in { open(entry.id) } })
                 }
             }
         }

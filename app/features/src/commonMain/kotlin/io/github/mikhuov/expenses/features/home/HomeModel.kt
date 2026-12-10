@@ -10,6 +10,7 @@ import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.month.RecurringLine
 import io.github.mikhuov.expenses.core.month.TypeSpending
+import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.features.app.Changes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,15 +23,6 @@ import kotlinx.coroutines.launch
 
 private const val VISIBLE_TYPES = 4
 private const val LATEST_EXPENSES = 3
-
-enum class TypeColour {
-    Orange, Violet, Green, Blue, Yellow, Pink, Neutral;
-
-    companion object {
-        fun fromName(name: String): TypeColour =
-            entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: Neutral
-    }
-}
 
 data class TypeRow(val name: String, val colour: TypeColour, val amount: String, val share: Float)
 

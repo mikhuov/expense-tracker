@@ -9,11 +9,15 @@ data class NavigationState(
     val tab: MainTab = MainTab.Home,
     internal val stacks: Map<MainTab, List<Route>> = MainTab.entries.associateWith { listOf(it.root) },
     val sheet: Route? = null,
+    val dialog: Route? = null,
     val direction: NavigationDirection = NavigationDirection.Root,
 ) {
     val stack: List<Route> get() = stacks.getValue(tab)
     val current: Route get() = stack.last()
-    val canGoBack: Boolean get() = sheet != null || stack.size > 1
+    val isAtTabRoot: Boolean get() = stack.size == 1
+    val canGoBack: Boolean get() = dialog != null || sheet != null || !isAtTabRoot
+
+    fun contains(route: Route): Boolean = stacks.values.any { route in it }
 }
 
 class Navigator {
@@ -26,6 +30,10 @@ class Navigator {
 
     fun back(): Boolean {
         val current = mutableState.value
+        if (current.dialog != null) {
+            dismissDialog()
+            return true
+        }
         if (current.sheet != null) {
             dismissSheet()
             return true
@@ -39,6 +47,17 @@ class Navigator {
         mutableState.update { current ->
             val isShorter = depth >= 1 && depth < current.stack.size
             if (isShorter) current.withStack(current.stack.take(depth), NavigationDirection.Back) else current
+        }
+    }
+
+    fun leave(route: Route) {
+        mutableState.update { current ->
+            val tab = current.stacks.entries.firstOrNull { route in it.value }?.key ?: return@update current
+            val stack = current.stacks.getValue(tab)
+            val depth = stack.indexOf(route)
+            if (depth < 1) return@update current
+            val left = current.copy(stacks = current.stacks + (tab to stack.take(depth)), direction = NavigationDirection.Back)
+            if (tab == current.tab) left.copy(sheet = null, dialog = null) else left
         }
     }
 
@@ -56,6 +75,14 @@ class Navigator {
 
     fun dismissSheet() {
         mutableState.update { it.copy(sheet = null, direction = NavigationDirection.Sheet) }
+    }
+
+    fun showDialog(route: Route) {
+        mutableState.update { it.copy(dialog = route) }
+    }
+
+    fun dismissDialog() {
+        mutableState.update { it.copy(dialog = null) }
     }
 }
 

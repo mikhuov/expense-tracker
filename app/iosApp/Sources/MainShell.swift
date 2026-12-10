@@ -35,17 +35,26 @@ struct MainShell: View {
             .animation(.easeOut(duration: Tokens.Motion.durationMs / 1000), value: navigation.tab)
             .tint(Tokens.Colors.ink)
             .safeAreaInset(edge: .bottom) {
-                TabDock(items: dockItems(navigation))
-                    .padding(.horizontal, Tokens.Space.l)
-                    .padding(.bottom, Tokens.Space.m)
+                if navigation.isAtTabRoot {
+                    TabDock(items: dockItems(navigation))
+                        .padding(.horizontal, Tokens.Space.l)
+                        .padding(.bottom, Tokens.Space.m)
+                }
             }
             .overlay(alignment: .bottomTrailing) {
                 MascotHost(model: graph.mascot)
                     .padding(.horizontal, Tokens.Space.l)
                     .padding(.bottom, Tokens.Size.control + Tokens.Space.xl)
             }
+            .dialogHost(dialogBox(navigation, inSheet: false), onDismiss: { graph.navigator.dismissDialog() }) { box in
+                RouteView(route: box.route, graph: graph)
+            }
             .sheet(item: sheetBinding(navigation)) { box in
-                RouteView(route: box.route, graph: graph).sheetSurface()
+                RouteView(route: box.route, graph: graph)
+                    .dialogHost(dialogBox(navigation, inSheet: true), onDismiss: { graph.navigator.dismissDialog() }) { dialog in
+                        RouteView(route: dialog.route, graph: graph)
+                    }
+                    .sheetSurface()
             }
         }
     }
@@ -64,6 +73,11 @@ struct MainShell: View {
                 if newSheet == nil { graph.navigator.dismissSheet() }
             }
         )
+    }
+
+    private func dialogBox(_ navigation: NavigationState, inSheet: Bool) -> RouteBox? {
+        guard (navigation.sheet != nil) == inSheet else { return nil }
+        return navigation.dialog.map { RouteBox(route: $0) }
     }
 
     private func dockItems(_ navigation: NavigationState) -> [DockItem] {
@@ -110,10 +124,15 @@ struct RouteView: View {
 
     var body: some View {
         let navigator = graph.navigator
+        let forms = graph.expenseForms
         Group {
             switch onEnum(of: route) {
             case .home:
-                HomeScreen(model: graph.home, onAddExpense: { navigator.present(route: RouteExpenseNew.shared) })
+                HomeScreen(
+                    model: graph.home,
+                    onAddExpense: { forms.openNew() },
+                    onOpenExpense: { forms.openExisting(expenseId: $0) }
+                )
             case .month:
                 PlaceholderScreen(titleKey: .monthTitle)
             case .recurring:
@@ -122,8 +141,18 @@ struct RouteView: View {
                 SettingsScreen(model: graph.settings, onOpenTypes: { navigator.push(route: RouteTypes.shared) })
             case .types:
                 PlaceholderScreen(titleKey: .typesTitle, onBack: { _ = navigator.back() })
-            case .expenseNew:
-                PlaceholderScreen(titleKey: .expenseNewTitle, onClose: { navigator.dismissSheet() })
+            case .expenseForm(let form):
+                if let model = forms.model(expenseId: form.expenseId) {
+                    ExpenseFormScreen(model: model, onBack: { _ = navigator.back() })
+                }
+            case .expenseDate(let sheet):
+                if let model = forms.model(expenseId: sheet.expenseId) {
+                    ExpenseDateSheet(model: model)
+                }
+            case .deleteExpense(let dialog):
+                if let model = forms.model(expenseId: dialog.expenseId) {
+                    DeleteExpenseDialog(model: model)
+                }
             }
         }
         .toolbar(.hidden, for: .navigationBar)

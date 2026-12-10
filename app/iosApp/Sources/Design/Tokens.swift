@@ -58,6 +58,10 @@ enum Tokens {
         static let mascot: CGFloat = 88
         static let bubble: CGFloat = 230
         static let bubbleTail: CGFloat = 12
+        static let iconButton: CGFloat = 34
+        static let calendarCell: CGFloat = 42
+        static let calendarMark: CGFloat = 22
+        static let dot: CGFloat = 9
     }
     enum Motion {
         static let durationMs: Double = 180
@@ -82,4 +86,8 @@ enum TextStyles {
     static let small = TextStyle(fontName: "LibreFranklin-Regular", size: 13, tracking: 0.000, color: Tokens.Colors.muted)
     static let amount = TextStyle(fontName: "JetBrainsMono-Regular", size: 13, tracking: 0.000, color: Tokens.Colors.ink)
     static let eyebrow = TextStyle(fontName: "JetBrainsMono-Regular", size: 11, tracking: 1.100, color: Tokens.Colors.muted)
+    static let amountLarge = TextStyle(fontName: "LibreFranklin-Black", size: 46, tracking: -2.760, color: Tokens.Colors.ink)
+    static let amountCurrency = TextStyle(fontName: "LibreFranklin-Bold", size: 22, tracking: -0.660, color: Tokens.Colors.ink)
+    static let label = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.ink)
+    static let fieldError = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.danger)
 }

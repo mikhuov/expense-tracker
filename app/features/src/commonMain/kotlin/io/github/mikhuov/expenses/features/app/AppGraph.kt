@@ -6,6 +6,8 @@ import io.github.mikhuov.expenses.core.config.configuredBackend
 import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.insights.FakeInsightsApi
 import io.github.mikhuov.expenses.core.insights.InsightsApi
+import io.github.mikhuov.expenses.core.expenses.ExpensesApi
+import io.github.mikhuov.expenses.core.expenses.FakeExpensesApi
 import io.github.mikhuov.expenses.core.month.FakeMonthApi
 import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.i18n.Translator
@@ -18,6 +20,9 @@ import io.github.mikhuov.expenses.core.session.SessionState
 import io.github.mikhuov.expenses.core.session.SessionStore
 import io.github.mikhuov.expenses.core.settings.FakeSettingsApi
 import io.github.mikhuov.expenses.core.settings.SettingsApi
+import io.github.mikhuov.expenses.core.types.FakeTypesApi
+import io.github.mikhuov.expenses.core.types.TypesApi
+import io.github.mikhuov.expenses.features.expense.ExpenseForms
 import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
@@ -41,6 +46,8 @@ class FakeOptions(val signedInEmail: String? = null, val forceFake: Boolean = fa
 internal class Services(
     val authProvider: AuthProvider,
     val monthApi: MonthApi,
+    val expensesApi: ExpensesApi,
+    val typesApi: TypesApi,
     val settingsApi: SettingsApi,
     val insightsApi: InsightsApi,
 )
@@ -50,6 +57,8 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
         return Services(
             authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
             monthApi = FakeMonthApi(),
+            expensesApi = FakeExpensesApi(),
+            typesApi = FakeTypesApi(),
             settingsApi = FakeSettingsApi(),
             insightsApi = FakeInsightsApi(),
         )
@@ -58,6 +67,8 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
     return Services(
         authProvider = supabase.authProvider,
         monthApi = supabase.monthApi,
+        expensesApi = supabase.expensesApi,
+        typesApi = supabase.typesApi,
         settingsApi = supabase.settingsApi,
         insightsApi = supabase.insightsApi,
     )
@@ -81,11 +92,20 @@ class SessionGraph internal constructor(
     val navigator = Navigator()
     val changes = Changes()
     val home = HomeModel(services.monthApi, changes, translator.strings, scope)
+    val expenseForms = ExpenseForms(
+        expensesApi = services.expensesApi,
+        typesApi = services.typesApi,
+        navigator = navigator,
+        changes = changes,
+        strings = translator.strings,
+        today = ::deviceToday,
+        scope = scope,
+    )
     val settings = SettingsModel(session, translator, appScope)
     val mascot = MascotModel(
         api = services.insightsApi,
         isOnHome = navigator.state.combine(isForeground) { navigation, foreground ->
-            foreground && navigation.current == Route.Home && navigation.sheet == null
+            foreground && navigation.current == Route.Home && navigation.sheet == null && navigation.dialog == null
         },
         locale = { translator.strings.value.locale },
         scope = scope,

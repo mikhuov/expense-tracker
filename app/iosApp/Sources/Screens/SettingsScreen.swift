@@ -36,7 +36,6 @@ struct SettingsScreen: View {
 struct PlaceholderScreen: View {
     let titleKey: TranslationKey
     var onBack: (() -> Void)?
-    var onClose: (() -> Void)?
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
@@ -46,9 +45,6 @@ struct PlaceholderScreen: View {
             }
             DisplayText(localizer.t(titleKey))
             Eyebrow(localizer.t(.commonNotBuiltYet))
-            if let onClose {
-                PillButton(label: localizer.t(.commonClose), action: onClose)
-            }
         }
     }
 }

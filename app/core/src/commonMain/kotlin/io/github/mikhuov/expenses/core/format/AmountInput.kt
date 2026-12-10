@@ -15,6 +15,13 @@ object AmountInput {
         return cents.sum()
     }
 
+    fun toText(cents: Long): String {
+        val euros = cents / CENTS_PER_EURO
+        val rest = cents % CENTS_PER_EURO
+        if (rest == 0L) return euros.toString()
+        return "$euros,${rest.toString().padStart(2, '0')}"
+    }
+
     private fun termToCents(term: String): Long? {
         val match = TERM.matchEntire(term) ?: return null
         val euros = match.groupValues[1].toLong()

@@ -6,7 +6,9 @@ sealed interface Route {
     data object Recurring : Route
     data object Settings : Route
     data object Types : Route
-    data object ExpenseNew : Route
+    data class ExpenseForm(val expenseId: String, val isNew: Boolean) : Route
+    data class ExpenseDate(val expenseId: String) : Route
+    data class DeleteExpense(val expenseId: String) : Route
 }
 
 enum class MainTab(val root: Route) {
