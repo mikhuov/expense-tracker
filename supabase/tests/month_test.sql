@@ -2,7 +2,18 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(30);
+select plan(31);
+
+create function pg_temp.refusal(statement text) returns jsonb
+language plpgsql
+as $$
+begin
+  execute statement;
+  return null;
+exception when sqlstate 'PGRST' then
+  return jsonb_build_object('code', sqlerrm::jsonb ->> 'code', 'errors', (sqlerrm::jsonb ->> 'details')::jsonb);
+end;
+$$;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
@@ -136,6 +147,10 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000b", "session_id": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}';
 select is((public.get_month('2026-12-01') ->> 'other_cents')::int, 999900, 'a user sees only their own expenses');
 select is(public.get_month() ->> 'month', private.current_month('00000000-0000-0000-0000-00000000000b')::text, 'without a month, the current month');
+select is(
+  pg_temp.refusal($$ select public.get_month('infinity') $$),
+  '{"code": "invalid", "errors": [{"code": "not_a_date", "field": "month", "params": {}}]}'::jsonb,
+  'a month without an end is refused');
 
 set local role anon;
 select throws_ok($$ select public.get_month() $$, '42501', null, 'a signed-out caller cannot read a month');

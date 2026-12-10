@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
@@ -240,5 +240,8 @@ select is(
   '2026-12:rising_streak:00000000-0000-0000-0000-0000000007a1 4000',
   'findings follow the user''s month: with start day 25, 26 November is in December');
 select is(public.get_money_state('2027-01-03'), 'tight', 'the money state follows the user''s month');
+set local statement_timeout = '2s';
+select is(public.get_findings('infinity'), '[]'::jsonb, 'a date without an end has no findings');
+select is(public.get_money_state('-infinity'), 'fine', 'a date without an end has no money state');
 
 select * from finish();
