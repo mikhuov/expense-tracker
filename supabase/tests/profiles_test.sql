@@ -8,6 +8,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'first@example.com'),
   ('00000000-0000-0000-0000-00000000000b', 'second@example.com');
 
+-- Each test user has a live session whose id matches the user's.
+insert into auth.sessions (id, user_id) select id, id from auth.users where id::text like '00000000-0000-0000-0000-%';
+
 select is(
   (select count(*)::int from public.profiles
     where id in ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b')),
@@ -31,7 +34,7 @@ select throws_ok(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "session_id": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 
 select is((select count(*)::int from public.profiles), 1, 'a user sees exactly one profile');
 

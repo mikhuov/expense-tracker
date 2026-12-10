@@ -12,6 +12,9 @@ insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000e', 'fifth@example.com'),
   ('00000000-0000-0000-0000-00000000000f', 'sixth@example.com');
 
+-- Each test user has a live session whose id matches the user's.
+insert into auth.sessions (id, user_id) select id, id from auth.users where id::text like '00000000-0000-0000-0000-%';
+
 insert into public.expense_types (id, user_id, name, is_indulgence) values
   ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-00000000000a', 'Groceries', false),
   ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-00000000000a', 'Records', true),
@@ -106,7 +109,7 @@ select throws_ok($$ select public.get_money_state() $$, '42501', null, 'a signed
 select throws_ok($$ select count(*) from public.expenses $$, '42501', null, 'a signed-out caller cannot read expenses');
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "session_id": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 
 select throws_ok(
   $$ insert into public.expense_types (user_id, name) values ('00000000-0000-0000-0000-00000000000a', 'Mine') $$,
@@ -119,7 +122,7 @@ select throws_ok(
 );
 
 set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000a", "session_id": "00000000-0000-0000-0000-00000000000a", "role": "authenticated"}';
 
 select is((select count(*)::int from public.expenses where amount_cents = 999900), 0, 'a user cannot read another user''s expenses');
 
@@ -171,21 +174,21 @@ select is(public.get_money_state('2026-12-07'), 'fine', 'income well above spend
 
 select is(public.get_money_state('2020-01-01'), 'fine', 'a month without an income is fine');
 
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000d", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000d", "session_id": "00000000-0000-0000-0000-00000000000d", "role": "authenticated"}';
 
 select is(public.get_money_state('2026-11-07'), 'fine', 'a month like the six before it is fine');
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'left-over money under half of the usual is tight');
 
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000e", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000e", "session_id": "00000000-0000-0000-0000-00000000000e", "role": "authenticated"}';
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'an income well below the usual is tight');
 
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000f", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000f", "session_id": "00000000-0000-0000-0000-00000000000f", "role": "authenticated"}';
 
 select is(public.get_money_state('2026-12-07'), 'tight', 'left-over money falling three months running is tight');
 
-set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
+set local request.jwt.claims to '{"sub": "00000000-0000-0000-0000-00000000000c", "session_id": "00000000-0000-0000-0000-00000000000c", "role": "authenticated"}';
 
 select is(
   pg_temp.finding('weekday_habit', 'Coffee')->'facts',
