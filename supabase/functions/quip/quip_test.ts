@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
 import { choose, type Said } from "./choose.ts";
 import { type Finding, toFacts, writtenLine } from "./lines.ts";
 import { avoidsMoney, claimsOnlyWhatHappened, usesOnlyGivenNumbers } from "./model.ts";
@@ -30,6 +30,48 @@ const recordsStreak: Finding = {
   is_indulgence: true,
   facts: { months: 4, amount_cents: 9000 },
 };
+
+const pharmacyLow: Finding = {
+  key: "2026-11:record_low:pharmacy",
+  kind: "record_low",
+  type: "Pharmacy",
+  is_indulgence: false,
+  facts: { amount_cents: 31337, previous_cents: 27182, months: 37 },
+};
+
+async function sentToModel(run: () => Promise<unknown>): Promise<string[]> {
+  const realFetch = globalThis.fetch;
+  const bodies: string[] = [];
+  globalThis.fetch = ((_url: RequestInfo | URL, init?: RequestInit) => {
+    bodies.push(String(init?.body));
+    const content = JSON.stringify({ quip: "Living a little." });
+    return Promise.resolve(Response.json({ choices: [{ message: { content } }] }));
+  }) as typeof fetch;
+  Deno.env.set("GROQ_API_KEY", "test-key");
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = realFetch;
+    Deno.env.delete("GROQ_API_KEY");
+  }
+  return bodies;
+}
+
+Deno.test("only the chosen finding's type name and numbers ever reach the model", async () => {
+  const said: Said[] = [{ key: "2026-10:record_low:pharmacy", day: "2026-11-02" }];
+  const sent = await sentToModel(async () => {
+    await choose("fine", [recordsUp, pharmacyLow], said, "en", TODAY);
+    await choose("tight", [pharmacyLow], [], "en", TODAY);
+  });
+
+  assertEquals(sent.length, 2);
+  assert(sent[0].includes("Records") && sent[0].includes("90 euros"));
+  for (const body of sent) {
+    for (const secret of ["Pharmacy", "pharmacy", "313", "272", "37", "2026"]) {
+      assertFalse(body.includes(secret), `${secret} reached the model`);
+    }
+  }
+});
 
 Deno.test("euros are rounded before the difference is taken", () => {
   assertEquals(toFacts(recordsUp, "en"), { type: "Records", amount: 90, usual: 41, difference: 49 });
