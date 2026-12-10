@@ -48,6 +48,7 @@ enum class TranslationKey(val id: String) {
     MonthTitle("month.title"),
     RecurringTitle("recurring.title"),
     ExpenseNewTitle("expenseNew.title"),
+    TypeOther("type.other"),
     TypesTitle("types.title"),
     SettingsTitle("settings.title"),
     SettingsLanguage("settings.language"),

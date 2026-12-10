@@ -1,19 +1,27 @@
 package io.github.mikhuov.expenses.features.home
 
 import io.github.mikhuov.expenses.core.api.ApiResult
+import io.github.mikhuov.expenses.core.expenses.Expense
 import io.github.mikhuov.expenses.core.format.DateFormatter
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
-import io.github.mikhuov.expenses.core.home.HomeApi
-import io.github.mikhuov.expenses.core.home.HomeEntry
-import io.github.mikhuov.expenses.core.home.HomeSummary
+import io.github.mikhuov.expenses.core.i18n.Strings
+import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.core.month.MonthApi
+import io.github.mikhuov.expenses.core.month.MonthView
+import io.github.mikhuov.expenses.core.month.RecurringLine
+import io.github.mikhuov.expenses.core.month.TypeSpending
+import io.github.mikhuov.expenses.features.app.Changes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 private const val VISIBLE_TYPES = 4
+private const val LATEST_EXPENSES = 3
 
 enum class TypeColour {
     Orange, Violet, Green, Blue, Yellow, Pink, Neutral;
@@ -48,43 +56,82 @@ data class HomeState(
     val content: HomeContent? = null,
 )
 
-class HomeModel(private val api: HomeApi, private val scope: CoroutineScope) {
-    private val mutableState = MutableStateFlow(HomeState())
-    val state: StateFlow<HomeState> = mutableState.asStateFlow()
+private data class Loaded(val isLoading: Boolean = true, val failed: Boolean = false, val month: MonthView? = null)
+
+class HomeModel(
+    private val api: MonthApi,
+    changes: Changes,
+    strings: StateFlow<Strings>,
+    private val scope: CoroutineScope,
+) {
+    private val loaded = MutableStateFlow(Loaded())
+    val state: StateFlow<HomeState> = combine(loaded, strings, ::homeState)
+        .stateIn(scope, SharingStarted.Eagerly, HomeState())
 
     init {
         refresh()
+        scope.launch { changes.happened.collect { refresh() } }
     }
 
     fun refresh() {
-        mutableState.update { it.copy(isLoading = true, failed = false) }
+        loaded.update { it.copy(isLoading = true, failed = false) }
         scope.launch {
-            val result = api.home()
-            mutableState.update { current -> current.after(result) }
+            val result = api.month()
+            loaded.update { current -> current.after(result) }
         }
     }
 }
 
-private fun HomeState.after(result: ApiResult<HomeSummary>): HomeState = when (result) {
-    is ApiResult.Success -> HomeState(isLoading = false, content = result.value.toContent())
+private fun Loaded.after(result: ApiResult<MonthView>): Loaded = when (result) {
+    is ApiResult.Success -> Loaded(isLoading = false, month = result.value)
     is ApiResult.Refused, ApiResult.Unavailable -> copy(isLoading = false, failed = true)
 }
 
-private fun HomeSummary.toContent() = HomeContent(
-    left = MoneyFormatter.format(leftCents),
-    spent = MoneyFormatter.format(spentCents),
-    income = MoneyFormatter.format(incomeCents),
-    daily = MoneyFormatter.format(dailyCents),
-    daysLeft = daysLeft,
-    spentShare = spentShare.toFloat(),
-    overspent = overspent,
-    types = byType.take(VISIBLE_TYPES).map {
-        TypeRow(it.name, TypeColour.fromName(it.colour), MoneyFormatter.format(it.spentCents), it.shareOfLargest.toFloat())
-    },
-    moreTypes = (byType.size - VISIBLE_TYPES).coerceAtLeast(0),
-    upcoming = upcoming.map(HomeEntry::toRow),
-    latest = latest.map(HomeEntry::toRow),
+private fun homeState(loaded: Loaded, strings: Strings) = HomeState(
+    isLoading = loaded.isLoading,
+    failed = loaded.failed,
+    content = loaded.month?.toContent(strings),
 )
 
-private fun HomeEntry.toRow() =
-    EntryRow(id = id, name = name, date = DateFormatter.dayAndMonth(date), amount = MoneyFormatter.format(amountCents))
+private fun MonthView.toContent(strings: Strings): HomeContent {
+    val overspent = leftCents < 0
+    return HomeContent(
+        left = MoneyFormatter.format(leftCents),
+        spent = MoneyFormatter.format(spentCents),
+        income = MoneyFormatter.format(income.totalCents),
+        daily = MoneyFormatter.format(dailyCents ?: 0),
+        daysLeft = daysLeft ?: 0,
+        spentShare = (spentShare ?: fullWhen(overspent)).toFloat(),
+        overspent = overspent,
+        types = byType.take(VISIBLE_TYPES).map { it.toRow(strings) },
+        moreTypes = (byType.size - VISIBLE_TYPES).coerceAtLeast(0),
+        upcoming = recurring.lines.filterNot { it.isPaid }.map(RecurringLine::toRow),
+        latest = expenses.take(LATEST_EXPENSES).map { it.toRow(expenseName(it, strings)) },
+    )
+}
+
+// Without income there is no share; an overspent month still shows a full bar.
+private fun fullWhen(overspent: Boolean): Double = if (overspent) 1.0 else 0.0
+
+private fun MonthView.expenseName(expense: Expense, strings: Strings): String {
+    if (!expense.note.isNullOrBlank()) return expense.note.orEmpty()
+    val type = byType.firstOrNull { it.typeId == expense.typeId } ?: return ""
+    return type.displayName(strings)
+}
+
+// The built-in type is stored as "Other" and shown in the user's language.
+private fun TypeSpending.displayName(strings: Strings): String =
+    if (isBuiltin) strings.text(TranslationKey.TypeOther) else name
+
+private fun TypeSpending.toRow(strings: Strings) = TypeRow(
+    name = displayName(strings),
+    colour = TypeColour.fromName(colour),
+    amount = MoneyFormatter.format(spentCents),
+    share = shareOfLargest.toFloat(),
+)
+
+private fun RecurringLine.toRow() =
+    EntryRow(id = recurringId, name = name, date = DateFormatter.dayAndMonth(dueOn), amount = MoneyFormatter.format(amountCents))
+
+private fun Expense.toRow(name: String) =
+    EntryRow(id = id, name = name, date = DateFormatter.dayAndMonth(spentOn), amount = MoneyFormatter.format(amountCents))

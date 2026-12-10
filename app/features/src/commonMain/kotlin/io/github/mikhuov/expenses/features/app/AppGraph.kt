@@ -3,11 +3,11 @@ package io.github.mikhuov.expenses.features.app
 import io.github.mikhuov.expenses.core.config.BackendConfig
 import io.github.mikhuov.expenses.core.config.SupabaseBackend
 import io.github.mikhuov.expenses.core.config.configuredBackend
-import io.github.mikhuov.expenses.core.home.FakeHomeApi
-import io.github.mikhuov.expenses.core.home.HomeApi
 import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.insights.FakeInsightsApi
 import io.github.mikhuov.expenses.core.insights.InsightsApi
+import io.github.mikhuov.expenses.core.month.FakeMonthApi
+import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.i18n.Translator
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
@@ -16,6 +16,8 @@ import io.github.mikhuov.expenses.core.session.FakeAuthProvider
 import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.session.SessionState
 import io.github.mikhuov.expenses.core.session.SessionStore
+import io.github.mikhuov.expenses.core.settings.FakeSettingsApi
+import io.github.mikhuov.expenses.core.settings.SettingsApi
 import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
@@ -30,23 +32,35 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class FakeOptions(val signedInEmail: String? = null, val forceFake: Boolean = false) {
     internal val usesFake: Boolean get() = forceFake || signedInEmail != null
 }
 
-internal class Services(val authProvider: AuthProvider, val homeApi: HomeApi, val insightsApi: InsightsApi)
+internal class Services(
+    val authProvider: AuthProvider,
+    val monthApi: MonthApi,
+    val settingsApi: SettingsApi,
+    val insightsApi: InsightsApi,
+)
 
 internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sessionStore: SessionStore): Services {
     if (backend == null || fakeOptions.usesFake) {
         return Services(
             authProvider = FakeAuthProvider(rememberedEmail = fakeOptions.signedInEmail),
-            homeApi = FakeHomeApi(),
+            monthApi = FakeMonthApi(),
+            settingsApi = FakeSettingsApi(),
             insightsApi = FakeInsightsApi(),
         )
     }
     val supabase = SupabaseBackend(backend, sessionStore)
-    return Services(authProvider = supabase.authProvider, homeApi = FakeHomeApi(), insightsApi = supabase.insightsApi)
+    return Services(
+        authProvider = supabase.authProvider,
+        monthApi = supabase.monthApi,
+        settingsApi = supabase.settingsApi,
+        insightsApi = supabase.insightsApi,
+    )
 }
 
 sealed interface RootState {
@@ -65,7 +79,8 @@ class SessionGraph internal constructor(
 ) {
     private val scope = MainScope()
     val navigator = Navigator()
-    val home = HomeModel(services.homeApi, scope)
+    val changes = Changes()
+    val home = HomeModel(services.monthApi, changes, translator.strings, scope)
     val settings = SettingsModel(session, translator, appScope)
     val mascot = MascotModel(
         api = services.insightsApi,
@@ -75,6 +90,10 @@ class SessionGraph internal constructor(
         locale = { translator.strings.value.locale },
         scope = scope,
     )
+
+    init {
+        scope.launch { if (sendTimeZoneIfMoved(services.settingsApi, deviceTimeZone())) changes.announce() }
+    }
 
     internal fun close() {
         scope.cancel()
