@@ -10,15 +10,14 @@ import io.github.jan.supabase.exceptions.RestException
 import io.github.mikhuov.expenses.core.api.ApiResult
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
 
 private const val RESTORE_TIMEOUT_MS = 5_000L
 
 internal class SupabaseAuthProvider(private val client: SupabaseClient) : AuthProvider {
-    override val sessionEnded: Flow<Unit> =
-        client.auth.sessionStatus.filterIsInstance<SessionStatus.NotAuthenticated>().map { }
+    override val sessionEnded: Flow<Unit> = sessionEndings(client.auth.sessionStatus)
 
     override suspend fun restore(): AuthUser? {
         withTimeoutOrNull(RESTORE_TIMEOUT_MS) { client.auth.awaitInitialization() }
@@ -58,3 +57,8 @@ internal class SupabaseAuthProvider(private val client: SupabaseClient) : AuthPr
 }
 
 private fun UserInfo.toAuthUser() = AuthUser(id = id, email = email.orEmpty())
+
+// Only a cleared session is an ending: a refused refresh and a sign-out both clear it. Offline, supabase-kt
+// can also report "not authenticated" while the stored session still stands.
+internal fun sessionEndings(statuses: Flow<SessionStatus>): Flow<Unit> =
+    statuses.filter { it is SessionStatus.NotAuthenticated && it.isSignOut }.map { }

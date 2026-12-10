@@ -5,10 +5,13 @@ import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.github.mikhuov.expenses.core.session.StoredSessionManager
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 private val session = UserSession(
     accessToken = "access-1",
@@ -49,5 +52,14 @@ class StoredSessionManagerTest {
         manager.deleteSession()
 
         assertNull(store.stored)
+    }
+
+    @Test
+    fun aSavedSessionWritesEveryFieldIncludingItsExpiryTime() = runTest {
+        val store = MemorySessionStore()
+        StoredSessionManager(store).saveSession(session)
+
+        val saved = Json.parseToJsonElement(store.stored.orEmpty()).jsonObject
+        assertTrue("expiresAt" in saved && "type" in saved, "fields left at their default must still be stored")
     }
 }

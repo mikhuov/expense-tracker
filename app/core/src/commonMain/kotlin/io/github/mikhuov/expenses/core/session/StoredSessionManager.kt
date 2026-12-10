@@ -5,7 +5,12 @@ import io.github.jan.supabase.auth.user.UserSession
 import kotlinx.serialization.json.Json
 import io.github.jan.supabase.auth.SessionManager as SupabaseSessionManager
 
-private val sessionJson = Json { ignoreUnknownKeys = true }
+// UserSession.expiresAt defaults to "now + expiresIn", so without encodeDefaults a fresh session can be
+// stored without its expiry time and come back looking valid for another full lifetime.
+private val sessionJson = Json {
+    encodeDefaults = true
+    ignoreUnknownKeys = true
+}
 
 internal class StoredSessionManager(private val store: SessionStore) : SupabaseSessionManager {
     override suspend fun saveSession(session: UserSession) {
