@@ -4,6 +4,8 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.MemoryCodeVerifierCache
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
+import io.github.jan.supabase.postgrest.Postgrest
+import io.github.mikhuov.expenses.core.api.Rpc
 import io.github.mikhuov.expenses.core.insights.InsightsApi
 import io.github.mikhuov.expenses.core.insights.SupabaseInsightsApi
 import io.github.mikhuov.expenses.core.session.AuthProvider
@@ -20,8 +22,10 @@ class SupabaseBackend(config: BackendConfig, sessionStore: SessionStore, httpEng
             codeVerifierCache = MemoryCodeVerifierCache()
         }
         install(Functions)
+        install(Postgrest)
     }
 
+    internal val rpc = Rpc(client)
     val authProvider: AuthProvider = SupabaseAuthProvider(client)
     val insightsApi: InsightsApi = SupabaseInsightsApi(client)
 }

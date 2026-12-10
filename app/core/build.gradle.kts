@@ -50,6 +50,7 @@ kotlin {
                 api(libs.coroutines.core)
                 implementation(libs.supabase.auth)
                 implementation(libs.supabase.functions)
+                implementation(libs.supabase.postgrest)
             }
         }
         androidMain.dependencies {
