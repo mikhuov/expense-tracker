@@ -92,7 +92,7 @@ class SessionGraph internal constructor(
     )
 
     init {
-        scope.launch { if (sendTimeZoneIfMoved(services.settingsApi, deviceTimeZone())) changes.announce() }
+        scope.launch { keepCurrent(services.settingsApi, changes, isForeground, ::deviceTimeZone) }
     }
 
     internal fun close() {
