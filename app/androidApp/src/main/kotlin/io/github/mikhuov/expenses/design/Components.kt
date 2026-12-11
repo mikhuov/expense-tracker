@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -274,9 +276,12 @@ fun AmountField(
     placeholder: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    focusOnOpen: Boolean = false,
 ) {
     val color = if (error != null) Tokens.Colors.Danger else Tokens.Colors.Ink
     val field = rememberFieldText(value)
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (focusOnOpen) focus.requestFocus() }
     Column(modifier = modifier.fillMaxWidth()) {
         Eyebrow(text = label)
         Spacer(modifier = Modifier.height(Tokens.Space.Xs))
@@ -301,7 +306,11 @@ fun AmountField(
                         innerField()
                     }
                 },
-                modifier = Modifier.weight(1f).alignByBaseline().onFocusChanged { field.isFocused = it.isFocused },
+                modifier = Modifier
+                    .weight(1f)
+                    .alignByBaseline()
+                    .focusRequester(focus)
+                    .onFocusChanged { field.isFocused = it.isFocused },
             )
         }
         if (error != null) FieldErrorText(text = error)

@@ -212,6 +212,7 @@ struct AmountField: View {
     let value: String
     let placeholder: String
     var error: String?
+    var focusOnOpen: Bool = false
     let onValueChange: (String) -> Void
 
     @State private var text = ""
@@ -239,7 +240,10 @@ struct AmountField: View {
                 FieldErrorText(error)
             }
         }
-        .onAppear { text = value }
+        .onAppear {
+            text = value
+            if focusOnOpen { isFocused = true }
+        }
         .onChange(of: text) { _, newText in
             if newText != value { onValueChange(newText) }
         }

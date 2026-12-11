@@ -42,6 +42,7 @@ private struct ExpenseFields: View {
             value: state.amount,
             placeholder: localizer.t(.expenseFormAmountPlaceholder),
             error: state.amountError,
+            focusOnOpen: state.focusAmount,
             onValueChange: { model.onAmountChange(text: $0) }
         )
         TypeChips(
