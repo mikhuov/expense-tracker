@@ -6,12 +6,15 @@ struct HomeScreen: View {
     let onAddExpense: () -> Void
     let onOpenExpense: (String) -> Void
     let onOpenType: (String) -> Void
+    let onOpenStep: (SetupStepKind) -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         FlowView(model.state, initial: model.state.value) { state in
             ScreenColumn {
-                if let content = state.content {
+                if let content = state.content, !content.setup.isEmpty {
+                    SetupBody(steps: content.setup, onOpenStep: onOpenStep)
+                } else if let content = state.content {
                     HomeBody(
                         content: content,
                         onAddExpense: onAddExpense,
@@ -24,6 +27,27 @@ struct HomeScreen: View {
                 } else {
                     Eyebrow(localizer.t(.commonLoading))
                 }
+            }
+        }
+    }
+}
+
+private struct SetupBody: View {
+    let steps: [SetupStep]
+    let onOpenStep: (SetupStepKind) -> Void
+    @Environment(Localizer.self) private var localizer
+
+    var body: some View {
+        DisplayText(localizer.t(.homeWelcome))
+        AppCard(background: Tokens.Colors.orangeLight) {
+            TitleText(localizer.t(.homeSetupTitle))
+            Spacer().frame(height: Tokens.Space.xxs)
+            NoteText(localizer.t(.homeSetupBody))
+        }
+        .padding(.trailing, Tokens.Shadow.regular)
+        VStack(spacing: 0) {
+            ForEach(steps, id: \.kind) { step in
+                StepRow(number: step.number, label: step.label, isDone: step.isDone, onClick: { onOpenStep(step.kind) })
             }
         }
     }

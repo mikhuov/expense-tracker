@@ -17,6 +17,15 @@ data class FieldError(
 
 object ErrorCodes {
     const val INVALID_CREDENTIALS = "invalid_credentials"
+    const val INVALID = "invalid"
+}
+
+object PasswordFields {
+    const val CURRENT = "current_password"
+    const val NEW = "new_password"
+    const val WRONG = "wrong"
+    const val WEAK = "weak"
+    const val SAME = "same"
 }
 
 fun errorMessageKey(code: String): TranslationKey = when (code) {
@@ -40,6 +49,9 @@ fun fieldErrorKey(error: FieldError): TranslationKey = when (error.code) {
     "unknown_time_zone" -> TranslationKey.ErrorFieldUnknownTimeZone
     "out_of_range" -> TranslationKey.ErrorFieldOutOfRange
     "before_first" -> TranslationKey.ErrorFieldBeforeFirst
+    PasswordFields.WRONG -> TranslationKey.ErrorFieldWrongPassword
+    PasswordFields.WEAK -> TranslationKey.ErrorFieldWeakPassword
+    PasswordFields.SAME -> TranslationKey.ErrorFieldSamePassword
     else -> TranslationKey.ErrorGeneric
 }
 

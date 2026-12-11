@@ -193,6 +193,9 @@ private let previousMark = "‹"
 private let nextMark = "›"
 private let closedMark = "▸"
 private let detailSeparator = "·"
+private let chosenMark = "✓"
+private let daysInWeek = 7
+private let monthsInRow = 4
 private let scrimOpacity = 0.4
 
 private struct FieldErrorText: View {
@@ -553,6 +556,7 @@ struct DotLedgerRow: View {
     let label: String
     let amount: String
     let colour: TypeColour
+    var detail: String?
     var tag: String?
     var onClick: (() -> Void)?
 
@@ -562,19 +566,228 @@ struct DotLedgerRow: View {
                 TypeDot(colour: colour)
                 RowLabel(text: label, style: TextStyles.body)
                     .padding(.leading, Tokens.Space.xs)
-                if let tag {
-                    Text(tag.uppercased())
-                        .textStyle(TextStyles.tag)
+                if let detail {
+                    Text("\(detailSeparator) \(detail)")
+                        .textStyle(TextStyles.small)
                         .fixedSize()
-                        .padding(.horizontal, Tokens.Space.xxs)
-                        .padding(.vertical, Tokens.Border.thin)
-                        .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
                         .padding(.leading, Tokens.Space.xs)
+                }
+                if let tag {
+                    TagPill(text: tag)
                 }
                 DottedLeader().padding(.horizontal, Tokens.Space.xs).layoutPriority(-1)
                 Text(amount).textStyle(TextStyles.amount).fixedSize()
             }
             .padding(.vertical, Tokens.Space.xs)
+        }
+    }
+}
+
+private struct TagPill: View {
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .textStyle(TextStyles.tag)
+            .fixedSize()
+            .padding(.horizontal, Tokens.Space.xxs)
+            .padding(.vertical, Tokens.Border.thin)
+            .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+            .padding(.leading, Tokens.Space.xs)
+    }
+}
+
+private struct BottomLine: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            if isShown {
+                Rectangle().fill(Tokens.Colors.line).frame(height: Tokens.Border.thin)
+            }
+        }
+    }
+}
+
+struct ListRow: View {
+    let label: String
+    var value: String?
+    var colour: TypeColour?
+    var tag: String?
+    var isSelected: Bool = false
+    var hasRule: Bool = true
+    var onClick: (() -> Void)?
+
+    var body: some View {
+        let mark: String? = isSelected ? chosenMark : (onClick != nil ? nextMark : nil)
+        let trailing = [value, mark].compactMap { $0 }.joined(separator: " ")
+        Tappable(onClick: onClick) {
+            HStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    if let colour {
+                        TypeDot(colour: colour).padding(.trailing, Tokens.Space.xs)
+                    }
+                    RowLabel(text: label, style: TextStyles.body)
+                    if let tag {
+                        TagPill(text: tag)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !trailing.isEmpty {
+                    Text(trailing).textStyle(TextStyles.small).fixedSize().padding(.leading, Tokens.Space.s)
+                }
+            }
+            .padding(.vertical, Tokens.Space.m)
+            .modifier(BottomLine(isShown: hasRule))
+        }
+    }
+}
+
+struct ToggleRow: View {
+    let label: String
+    let isOn: Bool
+    let onLabel: String
+    let offLabel: String
+    let onToggle: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(label).textStyle(TextStyles.body).frame(maxWidth: .infinity, alignment: .leading)
+            ChipButton(name: isOn ? onLabel : offLabel, colour: nil, isSelected: isOn, action: onToggle)
+        }
+        .padding(.vertical, Tokens.Space.s)
+        .modifier(BottomLine(isShown: true))
+    }
+}
+
+struct StepRow: View {
+    let number: String
+    let label: String
+    let isDone: Bool
+    let onClick: () -> Void
+
+    var body: some View {
+        Tappable(onClick: isDone ? nil : onClick) {
+            HStack(spacing: Tokens.Space.s) {
+                Text(isDone ? chosenMark : number)
+                    .textStyle(TextStyles.label, color: isDone ? Tokens.Colors.paper : Tokens.Colors.ink)
+                    .frame(width: Tokens.Size.stepMark, height: Tokens.Size.stepMark)
+                    .background(Circle().fill(isDone ? Tokens.Colors.ink : Tokens.Colors.paper))
+                    .overlay(Circle().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+                Text(label)
+                    .textStyle(TextStyles.body, color: isDone ? Tokens.Colors.muted : Tokens.Colors.ink)
+                    .strikethrough(isDone, color: Tokens.Colors.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !isDone {
+                    Text(nextMark).textStyle(TextStyles.small)
+                }
+            }
+            .padding(.vertical, Tokens.Space.m)
+            .modifier(BottomLine(isShown: true))
+        }
+    }
+}
+
+struct ColourSwatches: View {
+    let label: String
+    let swatches: [ColourSwatch]
+    var error: String?
+    let onSelect: (TypeColour) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Tokens.Space.xs) {
+            VStack(alignment: .leading, spacing: Tokens.Space.s) {
+                Eyebrow(label)
+                FlowLayout(spacing: Tokens.Space.s) {
+                    ForEach(swatches, id: \.colour) { swatch in
+                        SwatchButton(colour: swatch.colour, isSelected: swatch.isSelected, action: { onSelect(swatch.colour) })
+                    }
+                }
+            }
+            if let error {
+                FieldErrorText(error)
+            }
+        }
+    }
+}
+
+private struct SwatchButton: View {
+    let colour: TypeColour
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        let ringGap = Tokens.Border.thin + Tokens.Border.regular / 2
+        Button(action: action) {
+            Circle()
+                .fill(colour.color)
+                .overlay(Circle().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+                .frame(width: Tokens.Size.swatch, height: Tokens.Size.swatch)
+                .background(
+                    Circle()
+                        .stroke(isSelected ? Tokens.Colors.violet : Color.clear, lineWidth: Tokens.Border.regular)
+                        .padding(-ringGap)
+                )
+                .padding(Tokens.Border.regular + Tokens.Border.thin)
+        }
+        .buttonStyle(PressableButtonStyle(haptic: false))
+    }
+}
+
+struct DayGrid: View {
+    let days: [DayOption]
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        let weeks = stride(from: 0, to: days.count, by: daysInWeek).map { Array(days[$0..<min($0 + daysInWeek, days.count)]) }
+        VStack(spacing: Tokens.Space.xs) {
+            ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
+                HStack(spacing: 0) {
+                    ForEach(week, id: \.day) { day in
+                        DayButton(label: day.label, isSelected: day.isSelected, action: { onSelect(Int(day.day)) })
+                            .frame(maxWidth: .infinity)
+                    }
+                    ForEach(0..<(daysInWeek - week.count), id: \.self) { _ in
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct DayButton: View {
+    let label: String
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(label)
+                .textStyle(TextStyles.label, color: isSelected ? Tokens.Colors.paper : Tokens.Colors.ink)
+                .frame(width: Tokens.Size.iconButton, height: Tokens.Size.iconButton)
+                .background(Circle().fill(isSelected ? Tokens.Colors.ink : Color.clear))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableButtonStyle(haptic: false))
+    }
+}
+
+struct MonthGrid: View {
+    let months: [MonthOption]
+    let onSelect: (String) -> Void
+
+    var body: some View {
+        let rows = stride(from: 0, to: months.count, by: monthsInRow).map { Array(months[$0..<min($0 + monthsInRow, months.count)]) }
+        VStack(spacing: Tokens.Space.s) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 0) {
+                    ForEach(row, id: \.month) { month in
+                        ChipButton(name: month.label, colour: nil, isSelected: month.isSelected, action: { onSelect(month.month) })
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
         }
     }
 }

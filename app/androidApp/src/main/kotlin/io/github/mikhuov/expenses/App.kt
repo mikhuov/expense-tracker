@@ -38,15 +38,29 @@ import io.github.mikhuov.expenses.features.app.AppGraph
 import io.github.mikhuov.expenses.features.app.RootState
 import io.github.mikhuov.expenses.features.app.SessionGraph
 import io.github.mikhuov.expenses.screens.BootScreen
+import io.github.mikhuov.expenses.screens.ChangePasswordScreen
 import io.github.mikhuov.expenses.screens.DeleteExpenseDialog
+import io.github.mikhuov.expenses.screens.DeleteIncomeSourceDialog
+import io.github.mikhuov.expenses.screens.DeleteRecurringDialog
+import io.github.mikhuov.expenses.screens.DeleteTypeDialog
 import io.github.mikhuov.expenses.screens.ExpenseDateSheet
 import io.github.mikhuov.expenses.screens.ExpenseFormScreen
 import io.github.mikhuov.expenses.screens.HomeScreen
+import io.github.mikhuov.expenses.screens.IncomeSourceFormSheet
+import io.github.mikhuov.expenses.screens.IncomeSourcesScreen
+import io.github.mikhuov.expenses.screens.LanguageSheet
 import io.github.mikhuov.expenses.screens.MonthIncomeSheet
 import io.github.mikhuov.expenses.screens.MonthScreen
-import io.github.mikhuov.expenses.screens.PlaceholderScreen
+import io.github.mikhuov.expenses.screens.MonthStartDaySheet
+import io.github.mikhuov.expenses.screens.RecurringAlreadyDueDialog
+import io.github.mikhuov.expenses.screens.RecurringDaySheet
+import io.github.mikhuov.expenses.screens.RecurringFormScreen
+import io.github.mikhuov.expenses.screens.RecurringLastMonthSheet
+import io.github.mikhuov.expenses.screens.RecurringScreen
 import io.github.mikhuov.expenses.screens.SettingsScreen
 import io.github.mikhuov.expenses.screens.SignInScreen
+import io.github.mikhuov.expenses.screens.TypeFormSheet
+import io.github.mikhuov.expenses.screens.TypesScreen
 
 private const val BACKGROUND_SLIDE_DIVISOR = 4
 
@@ -161,15 +175,34 @@ private fun RouteContent(route: Route, graph: SessionGraph) {
             onAddExpense = forms::openNew,
             onOpenExpense = forms::openExisting,
             onOpenType = graph.month::showType,
+            onOpenStep = graph::openSetupStep,
         )
-        Route.Month -> MonthScreen(graph.month, onAddExpense = forms::openNew, onOpenExpense = forms::openExisting)
-        Route.Recurring -> PlaceholderScreen(TranslationKey.RecurringTitle)
-        Route.Settings -> SettingsScreen(graph.settings, onOpenTypes = { navigator.push(Route.Types) })
-        Route.Types -> PlaceholderScreen(TranslationKey.TypesTitle, onBack = { navigator.back() })
+        Route.Month -> MonthScreen(
+            graph.month,
+            onAddExpense = forms::openNew,
+            onOpenExpense = forms::openExisting,
+            onSetIncome = graph.incomeSources::show,
+        )
+        Route.Recurring -> RecurringScreen(graph.recurring, onOpenIncome = graph.incomeSources::show)
+        Route.Settings -> SettingsScreen(graph.settings, onOpenIncome = graph.incomeSources::show, onOpenTypes = graph.types::show)
+        Route.Types -> TypesScreen(graph.types, onBack = { navigator.back() })
+        Route.IncomeSources -> IncomeSourcesScreen(graph.incomeSources, onBack = { navigator.back() })
+        Route.ChangePassword -> graph.settings.passwordForm()?.let { ChangePasswordScreen(it, onBack = { navigator.back() }) }
+        Route.Language -> LanguageSheet(graph.settings)
+        Route.MonthStartDay -> MonthStartDaySheet(graph.settings)
         is Route.ExpenseForm -> forms.model(route.expenseId)?.let { ExpenseFormScreen(it, onBack = { navigator.back() }) }
         is Route.ExpenseDate -> forms.model(route.expenseId)?.let { ExpenseDateSheet(it) }
         is Route.DeleteExpense -> forms.model(route.expenseId)?.let { DeleteExpenseDialog(it) }
         is Route.MonthIncome -> graph.month.incomeEditor(route.sourceId)?.let { MonthIncomeSheet(it) }
+        is Route.RecurringForm -> graph.recurring.form(route.formId)?.let { RecurringFormScreen(it, onBack = { navigator.back() }) }
+        is Route.RecurringDay -> graph.recurring.form(route.formId)?.let { RecurringDaySheet(it) }
+        is Route.RecurringLastMonth -> graph.recurring.form(route.formId)?.let { RecurringLastMonthSheet(it) }
+        is Route.RecurringAlreadyDue -> graph.recurring.form(route.formId)?.let { RecurringAlreadyDueDialog(it) }
+        is Route.DeleteRecurring -> graph.recurring.form(route.formId)?.let { DeleteRecurringDialog(it) }
+        is Route.TypeForm -> graph.types.form(route.formId)?.let { TypeFormSheet(it) }
+        is Route.DeleteType -> graph.types.form(route.formId)?.let { DeleteTypeDialog(it) }
+        is Route.IncomeSourceForm -> graph.incomeSources.form(route.formId)?.let { IncomeSourceFormSheet(it) }
+        is Route.DeleteIncomeSource -> graph.incomeSources.form(route.formId)?.let { DeleteIncomeSourceDialog(it) }
     }
 }
 

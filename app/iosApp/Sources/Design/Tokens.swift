@@ -61,6 +61,8 @@ enum Tokens {
         static let iconButton: CGFloat = 34
         static let calendarCell: CGFloat = 42
         static let calendarMark: CGFloat = 22
+        static let swatch: CGFloat = 30
+        static let stepMark: CGFloat = 22
         static let dot: CGFloat = 9
     }
     enum Motion {

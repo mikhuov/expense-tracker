@@ -13,6 +13,9 @@ import io.github.mikhuov.expenses.core.insights.FakeInsightsApi
 import io.github.mikhuov.expenses.core.insights.InsightsApi
 import io.github.mikhuov.expenses.core.month.FakeMonthApi
 import io.github.mikhuov.expenses.core.month.MonthApi
+import io.github.mikhuov.expenses.core.recurring.FakeRecurringApi
+import io.github.mikhuov.expenses.core.recurring.RecurringApi
+import io.github.mikhuov.expenses.core.routing.MainTab
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.session.AuthProvider
@@ -26,10 +29,14 @@ import io.github.mikhuov.expenses.core.types.FakeTypesApi
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.expense.ExpenseForms
 import io.github.mikhuov.expenses.features.home.HomeModel
+import io.github.mikhuov.expenses.features.home.SetupStepKind
+import io.github.mikhuov.expenses.features.income.IncomeSourcesModel
 import io.github.mikhuov.expenses.features.mascot.MascotModel
 import io.github.mikhuov.expenses.features.month.MonthModel
+import io.github.mikhuov.expenses.features.recurring.RecurringModel
 import io.github.mikhuov.expenses.features.settings.SettingsModel
 import io.github.mikhuov.expenses.features.signin.SignInModel
+import io.github.mikhuov.expenses.features.types.TypesModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -52,6 +59,7 @@ internal class Services(
     val expensesApi: ExpensesApi,
     val typesApi: TypesApi,
     val incomeApi: IncomeApi,
+    val recurringApi: RecurringApi,
     val settingsApi: SettingsApi,
     val insightsApi: InsightsApi,
 )
@@ -64,6 +72,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
             expensesApi = FakeExpensesApi(),
             typesApi = FakeTypesApi(),
             incomeApi = FakeIncomeApi(),
+            recurringApi = FakeRecurringApi(),
             settingsApi = FakeSettingsApi(),
             insightsApi = FakeInsightsApi(),
         )
@@ -75,6 +84,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
         expensesApi = supabase.expensesApi,
         typesApi = supabase.typesApi,
         incomeApi = supabase.incomeApi,
+        recurringApi = supabase.recurringApi,
         settingsApi = supabase.settingsApi,
         insightsApi = supabase.insightsApi,
     )
@@ -116,7 +126,26 @@ class SessionGraph internal constructor(
         clock = ::deviceToday,
         scope = scope,
     )
-    val settings = SettingsModel(session, translator, appScope)
+    val incomeSources = IncomeSourcesModel(services.incomeApi, navigator, changes, translator.strings, scope)
+    val types = TypesModel(services.typesApi, navigator, changes, translator.strings, scope)
+    val recurring = RecurringModel(
+        recurringApi = services.recurringApi,
+        typesApi = services.typesApi,
+        navigator = navigator,
+        changes = changes,
+        strings = translator.strings,
+        clock = ::deviceToday,
+        scope = scope,
+    )
+    val settings = SettingsModel(
+        session = session,
+        translator = translator,
+        settingsApi = services.settingsApi,
+        navigator = navigator,
+        changes = changes,
+        scope = scope,
+        appScope = appScope,
+    )
     val mascot = MascotModel(
         api = services.insightsApi,
         isOnHome = navigator.state.combine(isForeground) { navigation, foreground ->
@@ -128,6 +157,14 @@ class SessionGraph internal constructor(
 
     init {
         scope.launch { keepCurrent(services.settingsApi, changes, isForeground, ::deviceTimeZone) }
+    }
+
+    fun openSetupStep(kind: SetupStepKind) {
+        when (kind) {
+            SetupStepKind.Income -> incomeSources.show()
+            SetupStepKind.Recurring -> navigator.selectTab(MainTab.Recurring)
+            SetupStepKind.Expense -> expenseForms.openNew()
+        }
     }
 
     internal fun close() {

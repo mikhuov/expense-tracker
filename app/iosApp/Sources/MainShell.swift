@@ -132,20 +132,36 @@ struct RouteView: View {
                     model: graph.home,
                     onAddExpense: { forms.openNew() },
                     onOpenExpense: { forms.openExisting(expenseId: $0) },
-                    onOpenType: { graph.month.showType(typeId: $0) }
+                    onOpenType: { graph.month.showType(typeId: $0) },
+                    onOpenStep: { graph.openSetupStep(kind: $0) }
                 )
             case .month:
                 MonthScreen(
                     model: graph.month,
                     onAddExpense: { forms.openNew() },
-                    onOpenExpense: { forms.openExisting(expenseId: $0) }
+                    onOpenExpense: { forms.openExisting(expenseId: $0) },
+                    onSetIncome: { graph.incomeSources.show() }
                 )
             case .recurring:
-                PlaceholderScreen(titleKey: .recurringTitle)
+                RecurringScreen(model: graph.recurring, onOpenIncome: { graph.incomeSources.show() })
             case .settings:
-                SettingsScreen(model: graph.settings, onOpenTypes: { navigator.push(route: RouteTypes.shared) })
+                SettingsScreen(
+                    model: graph.settings,
+                    onOpenIncome: { graph.incomeSources.show() },
+                    onOpenTypes: { graph.types.show() }
+                )
             case .types:
-                PlaceholderScreen(titleKey: .typesTitle, onBack: { _ = navigator.back() })
+                TypesScreen(model: graph.types, onBack: { _ = navigator.back() })
+            case .incomeSources:
+                IncomeSourcesScreen(model: graph.incomeSources, onBack: { _ = navigator.back() })
+            case .changePassword:
+                if let model = graph.settings.passwordForm() {
+                    ChangePasswordScreen(model: model, onBack: { _ = navigator.back() })
+                }
+            case .language:
+                LanguageSheet(model: graph.settings)
+            case .monthStartDay:
+                MonthStartDaySheet(model: graph.settings)
             case .expenseForm(let form):
                 if let model = forms.model(expenseId: form.expenseId) {
                     ExpenseFormScreen(model: model, onBack: { _ = navigator.back() })
@@ -161,6 +177,42 @@ struct RouteView: View {
             case .monthIncome(let sheet):
                 if let model = graph.month.incomeEditor(sourceId: sheet.sourceId) {
                     MonthIncomeSheet(model: model)
+                }
+            case .recurringForm(let form):
+                if let model = graph.recurring.form(formId: form.formId) {
+                    RecurringFormScreen(model: model, onBack: { _ = navigator.back() })
+                }
+            case .recurringDay(let sheet):
+                if let model = graph.recurring.form(formId: sheet.formId) {
+                    RecurringDaySheet(model: model)
+                }
+            case .recurringLastMonth(let sheet):
+                if let model = graph.recurring.form(formId: sheet.formId) {
+                    RecurringLastMonthSheet(model: model)
+                }
+            case .recurringAlreadyDue(let dialog):
+                if let model = graph.recurring.form(formId: dialog.formId) {
+                    RecurringAlreadyDueDialog(model: model)
+                }
+            case .deleteRecurring(let dialog):
+                if let model = graph.recurring.form(formId: dialog.formId) {
+                    DeleteRecurringDialog(model: model)
+                }
+            case .typeForm(let sheet):
+                if let model = graph.types.form(formId: sheet.formId) {
+                    TypeFormSheet(model: model)
+                }
+            case .deleteType(let dialog):
+                if let model = graph.types.form(formId: dialog.formId) {
+                    DeleteTypeDialog(model: model)
+                }
+            case .incomeSourceForm(let sheet):
+                if let model = graph.incomeSources.form(formId: sheet.formId) {
+                    IncomeSourceFormSheet(model: model)
+                }
+            case .deleteIncomeSource(let dialog):
+                if let model = graph.incomeSources.form(formId: dialog.formId) {
+                    DeleteIncomeSourceDialog(model: model)
                 }
             }
         }

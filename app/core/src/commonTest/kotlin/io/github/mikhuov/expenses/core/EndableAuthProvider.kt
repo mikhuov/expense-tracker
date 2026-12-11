@@ -15,6 +15,9 @@ class EndableAuthProvider : AuthProvider {
     override suspend fun signIn(email: String, password: String): ApiResult<AuthUser> =
         ApiResult.Success(AuthUser(id = "user-1", email = email))
 
+    override suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<Unit> =
+        ApiResult.Success(Unit)
+
     override suspend fun signOut() {}
 
     fun endSession() {

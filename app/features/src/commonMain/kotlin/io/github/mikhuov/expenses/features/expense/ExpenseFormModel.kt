@@ -247,7 +247,7 @@ private fun Strings.describe(error: FieldError): String = text(fieldErrorKey(err
 private fun unreadableAmountError(text: String, strings: Strings): String? =
     strings.text(TranslationKey.ErrorFieldNotAnAmount).takeIf { AmountInput.isUnreadable(text) }
 
-private fun ExpenseType.toChip(strings: Strings, selectedId: String?) = TypeChip(
+internal fun ExpenseType.toChip(strings: Strings, selectedId: String?) = TypeChip(
     id = typeId,
     name = if (isBuiltin) strings.text(TranslationKey.TypeOther) else name,
     colour = TypeColour.fromName(colour),

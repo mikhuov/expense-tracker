@@ -5,6 +5,7 @@ struct MonthScreen: View {
     let model: MonthModel
     let onAddExpense: () -> Void
     let onOpenExpense: (String) -> Void
+    let onSetIncome: () -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
@@ -20,7 +21,7 @@ struct MonthScreen: View {
                         )
                     }
                     if let content = state.content {
-                        MonthBody(content: content, model: model, onOpenExpense: onOpenExpense)
+                        MonthBody(content: content, model: model, onOpenExpense: onOpenExpense, onSetIncome: onSetIncome)
                     } else if state.failed {
                         ErrorNote(localizer.t(.errorUnavailable))
                         PillButton(label: localizer.t(.commonRetry), action: { model.refresh() })
@@ -39,6 +40,7 @@ private struct MonthBody: View {
     let content: MonthContent
     let model: MonthModel
     let onOpenExpense: (String) -> Void
+    let onSetIncome: () -> Void
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
@@ -47,6 +49,8 @@ private struct MonthBody: View {
                 TitleText(localizer.t(.monthEmptyTitle))
                 Spacer().frame(height: Tokens.Space.xs)
                 BodyText(localizer.t(.monthEmptyBody))
+                Spacer().frame(height: Tokens.Space.m)
+                PillButton(label: localizer.t(.monthSetIncome), variant: .solid, action: onSetIncome)
             }
             .padding(.trailing, Tokens.Shadow.regular)
         } else {

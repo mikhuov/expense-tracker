@@ -74,7 +74,7 @@ class Navigator {
     }
 
     fun dismissSheet() {
-        mutableState.update { it.copy(sheet = null, direction = NavigationDirection.Sheet) }
+        mutableState.update { it.copy(sheet = null, dialog = null, direction = NavigationDirection.Sheet) }
     }
 
     fun dismissSheet(route: Route) {
