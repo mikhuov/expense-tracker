@@ -41,7 +41,7 @@ import io.github.mikhuov.expenses.features.month.MonthSummary
 import io.github.mikhuov.expenses.t
 
 @Composable
-fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit, onSetIncome: () -> Unit) {
+fun MonthScreen(model: MonthModel, onOpenExpense: (String) -> Unit, onSetIncome: () -> Unit) {
     val state by model.state.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -51,6 +51,8 @@ fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (Str
                 MonthHeader(
                     title = title,
                     caption = state.content?.range,
+                    previousLabel = t(TranslationKey.CommonPrevious),
+                    nextLabel = t(TranslationKey.CommonNext),
                     onPrevious = model::showPreviousMonth,
                     onNext = model::showNextMonth,
                 )
@@ -66,7 +68,7 @@ fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (Str
             }
             Spacer(modifier = Modifier.height(Tokens.Size.Control))
         }
-        Fab(label = t(TranslationKey.MonthAddExpense), onClick = onAddExpense, modifier = Modifier.align(Alignment.BottomEnd))
+        Fab(label = t(TranslationKey.MonthAddExpense), onClick = model::addExpense, modifier = Modifier.align(Alignment.BottomEnd))
     }
 }
 
@@ -82,7 +84,7 @@ private fun MonthBody(content: MonthContent, model: MonthModel, onOpenExpense: (
         }
         return
     }
-    SummaryCard(content.summary, isCompact = content.layout == MonthLayout.Calendar, model = model)
+    SummaryCard(content.summary, model = model)
     content.summary.notCounted?.let { NoteText(text = it) }
     SegmentedControl(
         options = listOf(t(TranslationKey.MonthList), t(TranslationKey.MonthCalendar)),
@@ -102,14 +104,10 @@ private fun MonthBody(content: MonthContent, model: MonthModel, onOpenExpense: (
 }
 
 @Composable
-private fun SummaryCard(summary: MonthSummary, isCompact: Boolean, model: MonthModel) {
+private fun SummaryCard(summary: MonthSummary, model: MonthModel) {
     val background = if (summary.isOverspent) Tokens.Colors.DangerLight else Tokens.Colors.OrangeLight
     val leftLabel = t(if (summary.isOverspent) TranslationKey.MonthOverspent else TranslationKey.MonthLeft)
     AppCard(modifier = Modifier.fillMaxWidth().padding(end = Tokens.Shadow.Regular), background = background) {
-        if (isCompact) {
-            TotalRow(label = leftLabel, amount = summary.left, isNegative = summary.isOverspent, hasRule = false)
-            return@AppCard
-        }
         ExpandableLedgerRow(
             label = t(TranslationKey.MonthIncome),
             amount = summary.income,

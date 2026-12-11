@@ -9,6 +9,7 @@ import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.month.MonthModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,7 +25,9 @@ private class MonthAnswers(var view: MonthView) : MonthApi {
 }
 
 private fun TestScope.monthOf(api: MonthApi, changes: Changes = Changes(), today: LocalDate = LocalDate(2026, 12, 3)): MonthModel {
-    val model = MonthModel(api, FakeIncomeApi(), Navigator(), changes, Translator(AppLocale.En).strings, MutableStateFlow(emptyList()), { today }, backgroundScope)
+    val model = MonthModel(
+        api, FakeIncomeApi(), Navigator(), changes, Haptics(), Translator(AppLocale.En).strings, MutableStateFlow(emptyList()), { today }, {}, backgroundScope,
+    )
     runCurrent()
     return model
 }

@@ -42,7 +42,6 @@ import io.github.mikhuov.expenses.features.app.RootState
 import io.github.mikhuov.expenses.features.app.SessionGraph
 import io.github.mikhuov.expenses.screens.BootScreen
 import io.github.mikhuov.expenses.screens.ChangePasswordScreen
-import io.github.mikhuov.expenses.screens.ImportScreen
 import io.github.mikhuov.expenses.screens.DeleteExpenseDialog
 import io.github.mikhuov.expenses.screens.DeleteIncomeSourceDialog
 import io.github.mikhuov.expenses.screens.DeleteRecurringDialog
@@ -50,6 +49,7 @@ import io.github.mikhuov.expenses.screens.DeleteTypeDialog
 import io.github.mikhuov.expenses.screens.ExpenseDateSheet
 import io.github.mikhuov.expenses.screens.ExpenseFormScreen
 import io.github.mikhuov.expenses.screens.HomeScreen
+import io.github.mikhuov.expenses.screens.ImportScreen
 import io.github.mikhuov.expenses.screens.IncomeSourceFormSheet
 import io.github.mikhuov.expenses.screens.IncomeSourcesScreen
 import io.github.mikhuov.expenses.screens.LanguageSheet
@@ -66,6 +66,7 @@ import io.github.mikhuov.expenses.screens.SignInScreen
 import io.github.mikhuov.expenses.screens.SignOutUnsyncedDialog
 import io.github.mikhuov.expenses.screens.TypeFormSheet
 import io.github.mikhuov.expenses.screens.TypesScreen
+import io.github.mikhuov.expenses.support.HapticsPlayer
 
 private const val BACKGROUND_SLIDE_DIVISOR = 4
 
@@ -83,6 +84,7 @@ fun ExpensesRoot(appGraph: AppGraph) {
     val root by appGraph.root.collectAsState()
     val fade = tween<Float>(Tokens.Motion.DurationMs)
 
+    HapticsPlayer(appGraph.haptics)
     CompositionLocalProvider(LocalStrings provides strings) {
         Box(modifier = Modifier.fillMaxSize().background(Tokens.Colors.Paper)) {
             AnimatedContent(
@@ -188,12 +190,11 @@ private fun RouteContent(route: Route, graph: SessionGraph) {
         )
         Route.Month -> MonthScreen(
             graph.month,
-            onAddExpense = forms::openNew,
             onOpenExpense = forms::openExisting,
             onSetIncome = graph.incomeSources::show,
         )
         Route.Recurring -> RecurringScreen(graph.recurring, onOpenIncome = graph.incomeSources::show)
-        Route.Settings -> SettingsScreen(graph.settings, onOpenIncome = graph.incomeSources::show, onOpenTypes = graph.types::show)
+        Route.Settings -> SettingsScreen(graph.settings, graph.types, onOpenIncome = graph.incomeSources::show)
         Route.Types -> TypesScreen(graph.types, onBack = { navigator.back() })
         Route.IncomeSources -> IncomeSourcesScreen(graph.incomeSources, onBack = { navigator.back() })
         Route.ChangePassword -> graph.settings.passwordForm()?.let { ChangePasswordScreen(it, onBack = { navigator.back() }) }

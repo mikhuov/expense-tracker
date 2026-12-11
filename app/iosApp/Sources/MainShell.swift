@@ -53,15 +53,11 @@ struct MainShell: View {
                     .padding(.horizontal, Tokens.Space.l)
                     .padding(.bottom, Tokens.Size.control + Tokens.Space.xl)
             }
-            .dialogHost(dialogBox(navigation, inSheet: false), onDismiss: { graph.navigator.dismissDialog() }) { box in
+            .sheetHost(navigation.sheet.map { RouteBox(route: $0) }, onDismiss: { graph.navigator.dismissSheet() }) { box in
                 RouteView(route: box.route, graph: graph)
             }
-            .sheet(item: sheetBinding(navigation)) { box in
+            .dialogHost(navigation.dialog.map { RouteBox(route: $0) }, onDismiss: { graph.navigator.dismissDialog() }) { box in
                 RouteView(route: box.route, graph: graph)
-                    .dialogHost(dialogBox(navigation, inSheet: true), onDismiss: { graph.navigator.dismissDialog() }) { dialog in
-                        RouteView(route: dialog.route, graph: graph)
-                    }
-                    .sheetSurface()
             }
         }
     }
@@ -71,20 +67,6 @@ struct MainShell: View {
             get: { navigation.stack.dropFirst().map { RouteBox(route: $0) } },
             set: { newPath in graph.navigator.setDepth(depth: Int32(newPath.count + 1)) }
         )
-    }
-
-    private func sheetBinding(_ navigation: NavigationState) -> Binding<RouteBox?> {
-        Binding(
-            get: { navigation.sheet.map { RouteBox(route: $0) } },
-            set: { newSheet in
-                if newSheet == nil { graph.navigator.dismissSheet() }
-            }
-        )
-    }
-
-    private func dialogBox(_ navigation: NavigationState, inSheet: Bool) -> RouteBox? {
-        guard (navigation.sheet != nil) == inSheet else { return nil }
-        return navigation.dialog.map { RouteBox(route: $0) }
     }
 
     private func dockItems(_ navigation: NavigationState) -> [DockItem] {
@@ -145,7 +127,6 @@ struct RouteView: View {
             case .month:
                 MonthScreen(
                     model: graph.month,
-                    onAddExpense: { forms.openNew() },
                     onOpenExpense: { forms.openExisting(expenseId: $0) },
                     onSetIncome: { graph.incomeSources.show() }
                 )
@@ -154,8 +135,8 @@ struct RouteView: View {
             case .settings:
                 SettingsScreen(
                     model: graph.settings,
-                    onOpenIncome: { graph.incomeSources.show() },
-                    onOpenTypes: { graph.types.show() }
+                    types: graph.types,
+                    onOpenIncome: { graph.incomeSources.show() }
                 )
             case .types:
                 TypesScreen(model: graph.types, onBack: { _ = navigator.back() })

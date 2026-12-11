@@ -19,6 +19,8 @@ import io.github.mikhuov.expenses.core.types.ExpenseType
 import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.calendar.CalendarState
 import io.github.mikhuov.expenses.features.calendar.calendar
 import io.github.mikhuov.expenses.features.calendar.firstDayOfMonth
@@ -84,14 +86,17 @@ class ExpenseFormModel internal constructor(
     private val typesApi: TypesApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
+    private val openNewType: (List<ExpenseType>, (String) -> Unit) -> Unit,
     strings: StateFlow<Strings>,
     clock: () -> LocalDate,
+    day: LocalDate?,
     private val refusalOf: suspend (String) -> Refusal?,
     private val scope: CoroutineScope,
 ) {
     private val today = clock()
     private val route = Route.ExpenseForm(expenseId, isNew)
-    private val draft = MutableStateFlow(Draft(spentOn = today, shownMonth = today.firstDayOfMonth()))
+    private val draft = MutableStateFlow((day ?: today).let { Draft(spentOn = it, shownMonth = it.firstDayOfMonth()) })
     val state: StateFlow<ExpenseFormState> = combine(draft, strings, ::formState)
         .stateIn(scope, SharingStarted.WhileSubscribed(), formState(draft.value, strings.value))
 
@@ -115,6 +120,24 @@ class ExpenseFormModel internal constructor(
 
     fun onTypeSelect(typeId: String) {
         draft.update { it.copy(typeId = typeId, refusal = it.refusal.without(TYPE_FIELD), failure = null) }
+    }
+
+    fun addType() {
+        val current = draft.value
+        if (current.phase != FormPhase.Ready || current.isSaving) return
+        openNewType(current.types) { typeId -> showCreatedType(typeId) }
+    }
+
+    private fun showCreatedType(typeId: String) {
+        scope.launch {
+            val types = typesApi.types()
+            if (types !is ApiResult.Success) return@launch
+            val isListed = types.value.any { it.typeId == typeId }
+            draft.update { current ->
+                if (!isListed) return@update current.copy(types = types.value)
+                current.copy(types = types.value, typeId = typeId, refusal = current.refusal.without(TYPE_FIELD), failure = null)
+            }
+        }
     }
 
     fun onNoteChange(text: String) {
@@ -146,7 +169,7 @@ class ExpenseFormModel internal constructor(
         draft.update { it.copy(isSaving = true, failure = null) }
         scope.launch {
             val result = if (isNew) expensesApi.add(input) else expensesApi.update(input)
-            finish(result)
+            finish(result, Haptic.Success)
         }
     }
 
@@ -162,12 +185,13 @@ class ExpenseFormModel internal constructor(
         navigator.dismissDialog()
         if (draft.value.isSaving) return
         draft.update { it.copy(isSaving = true, failure = null) }
-        scope.launch { finish(expensesApi.delete(expenseId)) }
+        scope.launch { finish(expensesApi.delete(expenseId), Haptic.Impact) }
     }
 
-    private fun finish(result: ApiResult<Unit>) {
+    private fun finish(result: ApiResult<Unit>, haptic: Haptic) {
         draft.update { it.after(result) }
         if (result !is ApiResult.Success) return
+        haptics.play(haptic)
         changes.announce()
         navigator.leave(route)
     }

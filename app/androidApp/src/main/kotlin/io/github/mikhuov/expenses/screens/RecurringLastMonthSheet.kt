@@ -21,7 +21,13 @@ fun RecurringLastMonthSheet(model: RecurringFormModel) {
 
     ScreenColumn {
         Eyebrow(text = t(TranslationKey.RecurringFormLastMonth))
-        MonthHeader(title = picker.title, onPrevious = model::showPreviousYear, onNext = model::showNextYear)
+        MonthHeader(
+            title = picker.title,
+            previousLabel = t(TranslationKey.CommonPrevious),
+            nextLabel = t(TranslationKey.CommonNext),
+            onPrevious = model::showPreviousYear,
+            onNext = model::showNextYear,
+        )
         MonthGrid(months = picker.months, onSelect = model::pickLastMonth)
         PillButton(label = t(TranslationKey.RecurringFormNoEnd), onClick = model::clearLastMonth, modifier = Modifier.fillMaxWidth())
     }

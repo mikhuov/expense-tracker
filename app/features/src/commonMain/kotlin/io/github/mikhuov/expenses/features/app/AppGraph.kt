@@ -138,6 +138,7 @@ class SessionGraph internal constructor(
     localStore: LocalStore,
     session: SessionManager,
     translator: Translator,
+    haptics: Haptics,
     appScope: CoroutineScope,
     isForeground: Flow<Boolean>,
     network: Flow<Boolean?>,
@@ -159,11 +160,14 @@ class SessionGraph internal constructor(
         .combine(translator.strings, ::offlineNotice)
         .stateIn(scope, SharingStarted.Eagerly, null)
     val home = HomeModel(offline.monthApi, changes, translator.strings, offline.queue.pending, scope)
+    val types = TypesModel(offline.typesApi, navigator, changes, haptics, translator.strings, scope)
     val expenseForms = ExpenseForms(
         expensesApi = offline.expensesApi,
         typesApi = offline.typesApi,
         navigator = navigator,
         changes = changes,
+        haptics = haptics,
+        types = types,
         strings = translator.strings,
         today = ::deviceToday,
         refusalOf = { offline.queue.entry(it)?.refusal },
@@ -174,18 +178,20 @@ class SessionGraph internal constructor(
         incomeApi = offline.incomeApi,
         navigator = navigator,
         changes = changes,
+        haptics = haptics,
         strings = translator.strings,
         pending = offline.queue.pending,
         clock = ::deviceToday,
+        openNewExpense = expenseForms::openNew,
         scope = scope,
     )
-    val incomeSources = IncomeSourcesModel(offline.incomeApi, navigator, changes, translator.strings, scope)
-    val types = TypesModel(offline.typesApi, navigator, changes, translator.strings, scope)
+    val incomeSources = IncomeSourcesModel(offline.incomeApi, navigator, changes, haptics, translator.strings, scope)
     val recurring = RecurringModel(
         recurringApi = offline.recurringApi,
         typesApi = offline.typesApi,
         navigator = navigator,
         changes = changes,
+        haptics = haptics,
         strings = translator.strings,
         clock = ::deviceToday,
         scope = scope,
@@ -198,6 +204,7 @@ class SessionGraph internal constructor(
         offline = offline,
         navigator = navigator,
         changes = changes,
+        haptics = haptics,
         scope = scope,
         appScope = appScope,
     )
@@ -264,6 +271,7 @@ class AppGraph(languageCode: String, fakeOptions: FakeOptions, sessionStore: Ses
     private val network = MutableStateFlow<Boolean?>(null)
 
     val translator = Translator(AppLocale.fromCode(languageCode))
+    val haptics = Haptics()
 
     val root: StateFlow<RootState> = session.state
         .map(::rootFor)
@@ -281,7 +289,7 @@ class AppGraph(languageCode: String, fakeOptions: FakeOptions, sessionStore: Ses
         SessionState.Booting -> RootState.Booting
         SessionState.SignedOut -> {
             closeSessionGraph()
-            RootState.SignedOut(SignInModel(session, scope))
+            RootState.SignedOut(SignInModel(session, haptics, scope))
         }
         is SessionState.SignedIn -> RootState.SignedIn(graphFor(state.userId), state.locked)
     }
@@ -291,7 +299,7 @@ class AppGraph(languageCode: String, fakeOptions: FakeOptions, sessionStore: Ses
         if (existing != null && existing.userId == userId) return existing
         closeSessionGraph()
         scope.launch { localStore.keepOnly(userId) }
-        return SessionGraph(userId, services, localStore, session, translator, scope, foreground, network).also { sessionGraph = it }
+        return SessionGraph(userId, services, localStore, session, translator, haptics, scope, foreground, network).also { sessionGraph = it }
     }
 
     private fun closeSessionGraph() {

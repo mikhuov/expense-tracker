@@ -1,8 +1,10 @@
 package io.github.mikhuov.expenses.design
 
 import android.view.HapticFeedbackConstants
+import android.view.View
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,6 +33,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,14 +50,19 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -81,13 +89,15 @@ private val CardShape = RoundedCornerShape(Tokens.Radius.Card)
 private val InnerShape = RoundedCornerShape(Tokens.Radius.Inner)
 private const val CURRENCY_SIGN = "€"
 private const val OPEN_MARK = "▾"
-private const val PREVIOUS_MARK = "‹"
 private const val NEXT_MARK = "›"
 private const val CLOSED_MARK = "▸"
 private const val DETAIL_SEPARATOR = "·"
 private const val CHOSEN_MARK = "✓"
 private const val DAYS_IN_WEEK = 7
 private const val MONTHS_IN_ROW = 4
+private const val CALENDAR_AMOUNT_MIN_SCALE = 0.6f
+private const val CHEVRON_TIP = 0.25f
+private const val CHEVRON_TAIL = 0.75f
 
 fun Modifier.hardShadow(offset: Dp, radius: Dp, color: Color = Tokens.Colors.Ink): Modifier = drawBehind {
     drawRoundRect(
@@ -98,19 +108,27 @@ fun Modifier.hardShadow(offset: Dp, radius: Dp, color: Color = Tokens.Colors.Ink
     )
 }
 
-internal class PressState(val interactionSource: MutableInteractionSource, val scale: Float)
+internal class PressState(
+    val interactionSource: MutableInteractionSource,
+    val scale: Float,
+    private val view: View,
+    private val haptic: Boolean,
+) {
+    // A quick tap inside a scrolling column is pressed and released in one frame, so the haptic goes with the click instead.
+    fun clicked(onClick: () -> Unit): () -> Unit = {
+        if (haptic) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        onClick()
+    }
+}
 
 @Composable
 internal fun rememberPressState(haptic: Boolean): PressState {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val view = LocalView.current
-    LaunchedEffect(pressed) {
-        if (pressed && haptic) view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-    }
     val target = if (pressed) Tokens.Motion.PressScale.toFloat() else 1f
     val scale by animateFloatAsState(targetValue = target, animationSpec = tween(Tokens.Motion.PressMs), label = "press")
-    return PressState(interactionSource, scale)
+    return PressState(interactionSource, scale, view, haptic)
 }
 
 internal fun Modifier.pressScale(state: PressState): Modifier = graphicsLayer {
@@ -145,6 +163,18 @@ fun AppCard(
     )
 }
 
+@Composable
+fun RowGroup(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Tokens.Colors.Paper, CardShape)
+            .border(Tokens.Border.Regular, Tokens.Colors.Ink, CardShape)
+            .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.Xxs),
+        content = content,
+    )
+}
+
 enum class PillVariant { Outline, Solid, Accent }
 
 @Composable
@@ -155,6 +185,11 @@ fun PillButton(
     variant: PillVariant = PillVariant.Outline,
     enabled: Boolean = true,
 ) {
+    Pill(label, onClick, modifier, variant, enabled, hasHaptic = enabled && variant == PillVariant.Accent)
+}
+
+@Composable
+private fun Pill(label: String, onClick: () -> Unit, modifier: Modifier, variant: PillVariant, enabled: Boolean, hasHaptic: Boolean) {
     val background = when {
         !enabled -> Tokens.Colors.Disabled
         variant == PillVariant.Solid -> Tokens.Colors.Ink
@@ -169,7 +204,7 @@ fun PillButton(
     val borderColor = if (enabled) Tokens.Colors.Ink else Tokens.Colors.Line
     val isRaised = enabled && variant == PillVariant.Accent
     val shadow = if (isRaised) Tokens.Shadow.Small else 0.dp
-    val press = rememberPressState(haptic = isRaised)
+    val press = rememberPressState(haptic = hasHaptic)
 
     Box(
         modifier = modifier
@@ -183,7 +218,7 @@ fun PillButton(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = press.clicked(onClick),
             )
             .heightIn(min = Tokens.Size.Control)
             .padding(horizontal = Tokens.Space.L),
@@ -195,7 +230,7 @@ fun PillButton(
 
 @Composable
 fun BackButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PillButton(label = label, onClick = onClick, modifier = modifier)
+    Pill(label, onClick, modifier, PillVariant.Outline, enabled = true, hasHaptic = true)
 }
 
 private class FieldText(initial: String) {
@@ -326,21 +361,30 @@ fun AmountField(
 
 @Composable
 fun TypeChips(
-    label: String,
+    label: String?,
     chips: List<TypeChip>,
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    addLabel: String? = null,
+    onAdd: (() -> Unit)? = null,
+    isChoice: Boolean = true,
 ) {
+    val role = if (isChoice) Role.RadioButton else Role.Button
     Column(modifier = modifier.fillMaxWidth()) {
-        Eyebrow(text = label)
-        Spacer(modifier = Modifier.height(Tokens.Space.Xs))
+        if (label != null) {
+            Eyebrow(text = label)
+            Spacer(modifier = Modifier.height(Tokens.Space.Xs))
+        }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Tokens.Space.Xs),
             verticalArrangement = Arrangement.spacedBy(Tokens.Space.Xs),
         ) {
             chips.forEach { chip ->
-                ChipButton(name = chip.name, colour = chip.colour, isSelected = chip.isSelected, onClick = { onSelect(chip.id) })
+                ChipButton(name = chip.name, colour = chip.colour, isSelected = chip.isSelected, onClick = { onSelect(chip.id) }, role = role)
+            }
+            if (addLabel != null && onAdd != null) {
+                ChipButton(name = addLabel, colour = null, isSelected = false, onClick = onAdd, role = Role.Button)
             }
         }
         if (error != null) FieldErrorText(text = error)
@@ -360,7 +404,7 @@ fun FilterChips(chips: List<FilterChip>, onSelect: (String?) -> Unit, modifier: 
 }
 
 @Composable
-private fun ChipButton(name: String, colour: TypeColour?, isSelected: Boolean, onClick: () -> Unit) {
+private fun ChipButton(name: String, colour: TypeColour?, isSelected: Boolean, onClick: () -> Unit, role: Role = Role.RadioButton) {
     val background = if (isSelected) Tokens.Colors.Ink else Tokens.Colors.Paper
     val contentColor = if (isSelected) Tokens.Colors.Paper else Tokens.Colors.Ink
     val press = rememberPressState(haptic = false)
@@ -373,7 +417,7 @@ private fun ChipButton(name: String, colour: TypeColour?, isSelected: Boolean, o
             .clickable(
                 interactionSource = press.interactionSource,
                 indication = null,
-                role = Role.RadioButton,
+                role = role,
                 onClick = onClick,
             )
             .padding(horizontal = Tokens.Space.M, vertical = Tokens.Space.Xs),
@@ -672,8 +716,6 @@ fun ListRow(
     label: String,
     modifier: Modifier = Modifier,
     value: String? = null,
-    colour: TypeColour? = null,
-    tag: String? = null,
     isSelected: Boolean = false,
     hasRule: Boolean = true,
     onClick: (() -> Unit)? = null,
@@ -692,22 +734,42 @@ fun ListRow(
             .padding(vertical = Tokens.Space.M),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (colour != null) {
-                TypeDot(colour = colour)
-                Spacer(modifier = Modifier.width(Tokens.Space.Xs))
-            }
-            BasicText(
-                text = label,
-                style = TextStyles.Body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (tag != null) TagPill(text = tag)
-        }
+        BasicText(
+            text = label,
+            style = TextStyles.Body,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
         if (trailing.isNotEmpty()) {
             BasicText(text = trailing, style = TextStyles.Small, modifier = Modifier.padding(start = Tokens.Space.S))
+        }
+    }
+}
+
+@Composable
+fun TypeRow(name: String, detail: String, colour: TypeColour, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .tappable(onClick)
+            .bottomLine()
+            .padding(vertical = Tokens.Space.M),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(Tokens.Size.Swatch)
+                .background(colour.toColor(), CircleShape)
+                .border(Tokens.Border.Regular, Tokens.Colors.Ink, CircleShape),
+        )
+        Spacer(modifier = Modifier.width(Tokens.Space.M))
+        Column(modifier = Modifier.weight(1f)) {
+            BasicText(text = name, style = TextStyles.BodyStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(text = detail, style = TextStyles.Small.copy(color = Tokens.Colors.Muted))
+        }
+        if (onClick != null) {
+            BasicText(text = NEXT_MARK, style = TextStyles.Small, modifier = Modifier.padding(start = Tokens.Space.S))
         }
     }
 }
@@ -973,7 +1035,7 @@ fun TabDock(items: List<DockItem>, modifier: Modifier = Modifier) {
         items.forEach { item ->
             val background = if (item.selected) Tokens.Colors.Ink else Tokens.Colors.Paper
             val contentColor = if (item.selected) Tokens.Colors.Paper else Tokens.Colors.Ink
-            val press = rememberPressState(haptic = false)
+            val press = rememberPressState(haptic = true)
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -984,7 +1046,7 @@ fun TabDock(items: List<DockItem>, modifier: Modifier = Modifier) {
                         interactionSource = press.interactionSource,
                         indication = null,
                         role = Role.Tab,
-                        onClick = item.onClick,
+                        onClick = press.clicked(item.onClick),
                     )
                     .padding(vertical = Tokens.Space.S),
                 contentAlignment = Alignment.Center,
@@ -995,37 +1057,57 @@ fun TabDock(items: List<DockItem>, modifier: Modifier = Modifier) {
     }
 }
 
+private enum class StepDirection { Previous, Next }
+
 @Composable
-private fun RoundIconButton(mark: String, onClick: () -> Unit) {
-    val press = rememberPressState(haptic = false)
+private fun StepButton(direction: StepDirection, label: String, onClick: () -> Unit) {
+    val press = rememberPressState(haptic = true)
     Box(
         modifier = Modifier
             .pressScale(press)
-            .size(Tokens.Size.IconButton)
+            .size(Tokens.Size.StepButton)
+            .hardShadow(Tokens.Shadow.Small, Tokens.Radius.Pill)
+            .background(Tokens.Colors.Paper, CircleShape)
+            .border(Tokens.Border.Regular, Tokens.Colors.Ink, CircleShape)
             .clip(CircleShape)
-            .border(Tokens.Border.Thin, Tokens.Colors.Ink, CircleShape)
-            .clickable(interactionSource = press.interactionSource, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = press.interactionSource, indication = null, role = Role.Button, onClick = press.clicked(onClick))
+            .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text = mark, style = TextStyles.BodyStrong)
+        Canvas(modifier = Modifier.size(Tokens.Size.Chevron)) {
+            val tip = if (direction == StepDirection.Previous) CHEVRON_TIP else CHEVRON_TAIL
+            val tail = if (direction == StepDirection.Previous) CHEVRON_TAIL else CHEVRON_TIP
+            val chevron = Path().apply {
+                moveTo(size.width * tail, 0f)
+                lineTo(size.width * tip, size.height / 2)
+                lineTo(size.width * tail, size.height)
+            }
+            drawPath(
+                path = chevron,
+                color = Tokens.Colors.Ink,
+                style = Stroke(width = Tokens.Border.Bold.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
     }
 }
 
 @Composable
 fun MonthHeader(
     title: String,
+    previousLabel: String,
+    nextLabel: String,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
     caption: String? = null,
 ) {
     Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(mark = PREVIOUS_MARK, onClick = onPrevious)
+        StepButton(direction = StepDirection.Previous, label = previousLabel, onClick = onPrevious)
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             if (caption != null) Eyebrow(text = caption)
             TitleText(text = title)
         }
-        RoundIconButton(mark = NEXT_MARK, onClick = onNext)
+        StepButton(direction = StepDirection.Next, label = nextLabel, onClick = onNext)
     }
 }
 
@@ -1036,17 +1118,18 @@ fun CalendarGrid(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(bottom = Tokens.Space.Xxs)) {
+    val gap = Arrangement.spacedBy(Tokens.Space.Xxs)
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = gap) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = gap) {
             weekdays.forEach { weekday ->
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) { Eyebrow(text = weekday) }
             }
         }
         weeks.forEach { week ->
-            Row(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = gap) {
                 week.forEach { cell ->
                     val day = cell.day
-                    Box(modifier = Modifier.weight(1f).height(Tokens.Size.CalendarCell).topLine()) {
+                    Box(modifier = Modifier.weight(1f).height(Tokens.Size.CalendarCell)) {
                         if (day != null) CalendarDayCell(day = day, onClick = { onSelect(day.date) })
                     }
                 }
@@ -1055,45 +1138,51 @@ fun CalendarGrid(
     }
 }
 
-private fun Modifier.topLine(): Modifier = drawBehind {
-    drawLine(
-        color = Tokens.Colors.Line,
-        start = Offset.Zero,
-        end = Offset(size.width, 0f),
-        strokeWidth = Tokens.Border.Thin.toPx(),
-    )
-}
-
 @Composable
 private fun CalendarDayCell(day: CalendarDay, onClick: () -> Unit) {
     val press = rememberPressState(haptic = false)
-    val mark = if (day.isToday) Tokens.Colors.Ink else Color.Transparent
-    val textColor = when {
+    val fill = when {
+        day.isOutside -> Color.Transparent
+        day.isSelected -> Tokens.Colors.Ink
+        else -> Tokens.Colors.Stock
+    }
+    val edge = if (day.isToday && !day.isSelected) Tokens.Colors.Ink else Color.Transparent
+    val labelColor = when {
         day.isOutside -> Tokens.Colors.Line
-        day.isToday -> Tokens.Colors.Paper
+        day.isSelected -> Tokens.Colors.Paper
+        else -> Tokens.Colors.Ink
+    }
+    val amountColor = when {
+        day.isAmountDue -> Tokens.Colors.Leader
+        day.isSelected -> Tokens.Colors.Paper
         else -> Tokens.Colors.Ink
     }
     val tappable = if (day.isOutside) Modifier else Modifier
         .pressScale(press)
         .clickable(interactionSource = press.interactionSource, indication = null, role = Role.Button, onClick = onClick)
     Column(
-        modifier = Modifier.fillMaxSize().then(tappable).padding(top = Tokens.Space.Xxs),
+        modifier = Modifier
+            .fillMaxSize()
+            .then(tappable)
+            .background(fill, InnerShape)
+            .border(Tokens.Border.Regular, edge, InnerShape)
+            .padding(horizontal = Tokens.Border.Regular, vertical = Tokens.Space.Xs),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Box(
-            modifier = Modifier
-                .size(Tokens.Size.CalendarMark)
-                .selectionRing(day.isSelected)
-                .background(mark, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(text = day.label, style = TextStyles.Label.copy(color = textColor))
-        }
+        BasicText(text = day.label, style = TextStyles.BodyStrong.copy(color = labelColor))
         val amount = day.amount
         if (amount != null) {
-            val amountColor = if (day.isAmountDue) Tokens.Colors.Leader else Tokens.Colors.Ink
-            Spacer(modifier = Modifier.height(Tokens.Border.Regular + Tokens.Border.Thin))
-            BasicText(text = amount, style = TextStyles.CalendarAmount.copy(color = amountColor))
+            val amountStyle = TextStyles.CalendarAmount
+            BasicText(
+                text = amount,
+                style = amountStyle.copy(color = amountColor, textAlign = TextAlign.Center),
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = amountStyle.fontSize * CALENDAR_AMOUNT_MIN_SCALE,
+                    maxFontSize = amountStyle.fontSize,
+                ),
+            )
         }
     }
 }

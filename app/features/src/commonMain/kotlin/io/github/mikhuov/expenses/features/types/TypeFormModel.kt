@@ -10,6 +10,8 @@ import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.core.types.TypeInput
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.forms.Submission
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +56,9 @@ class TypeFormModel internal constructor(
     private val typesApi: TypesApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
+    private val onCreated: (String) -> Unit,
     private val scope: CoroutineScope,
 ) {
     internal val route = Route.TypeForm(formId)
@@ -85,7 +89,10 @@ class TypeFormModel internal constructor(
         val current = draft.value
         if (current.submission.isSaving || current.name.isBlank()) return
         val input = TypeInput(name = current.name.trim(), colour = current.colour.wireName(), isIndulgence = current.isIndulgence)
-        send { if (type == null) typesApi.create(input) else typesApi.update(type.typeId, input) }
+        send(Haptic.Success) {
+            if (type != null) return@send typesApi.update(type.typeId, input)
+            typesApi.create(input).also { created -> if (created is ApiResult.Success) onCreated(created.value) }
+        }
     }
 
     fun askToDelete() {
@@ -101,15 +108,16 @@ class TypeFormModel internal constructor(
         navigator.dismissDialog()
         val id = type?.typeId ?: return
         if (draft.value.submission.isSaving) return
-        send { typesApi.delete(id) }
+        send(Haptic.Impact) { typesApi.delete(id) }
     }
 
-    private fun send(call: suspend () -> ApiResult<*>) {
+    private fun send(haptic: Haptic, call: suspend () -> ApiResult<*>) {
         draft.update { it.copy(submission = it.submission.started()) }
         scope.launch {
             val result = call()
             draft.update { it.copy(submission = it.submission.after(result)) }
             if (result !is ApiResult.Success) return@launch
+            haptics.play(haptic)
             changes.announce()
             navigator.dismissSheet(route)
         }

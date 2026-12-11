@@ -34,14 +34,14 @@ app/
                         (file stores in androidMain and iosMain)
     mascot/             the talking face as curve data, felt-tip outlines, four mouth drawings, blink
   features/             shared Kotlin, one screen model per feature, no UI
-    app/                AppGraph, SessionGraph, RootState (the composition root)
+    app/                AppGraph, SessionGraph, RootState (the composition root), Haptics
     signin/ home/ settings/
     expense/            the expense form, its date sheet and delete dialog;
                         ExpenseForms keeps one form model per open form
     month/              the Month tab and the sheet that changes one month's income
     calendar/           the month grid shared by the date sheet and the Month tab
     recurring/          the Recurring tab, the monthly expense form, its pickers and dialogs
-    types/              the expense types list, the type sheet and its delete dialog
+    types/              the expense types screen and Settings chips, the type sheet and its delete dialog
     income/             the income sources list, the source sheet and its delete dialog
     forms/              what the forms share: a save in progress and its refusal, day options
     offline/            waiting expense changes merged into the lists, their tags
@@ -50,7 +50,7 @@ app/
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout
     screens/            one file per screen
-    support/            choosing a file and sharing one through the system
+    support/            choosing a file and sharing one through the system, playing haptics
     App.kt              root, shell, route registry, transitions
   iosApp/               SwiftUI
     project.yml         source of the Xcode project (the .xcodeproj is generated)
@@ -58,7 +58,7 @@ app/
     Sources/Design/     generated Tokens, text styles, components
     Sources/Screens/    one file per screen
     Sources/MainShell.swift   shell, route registry
-    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back, choosing and sharing files
+    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back, choosing and sharing files, haptics
 ```
 
 supabase/

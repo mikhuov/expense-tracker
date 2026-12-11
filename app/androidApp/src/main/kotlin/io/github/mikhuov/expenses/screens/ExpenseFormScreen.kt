@@ -65,6 +65,8 @@ private fun ExpenseFields(state: ExpenseFormState, model: ExpenseFormModel) {
         chips = state.types,
         onSelect = model::onTypeSelect,
         error = state.typeError,
+        addLabel = t(TranslationKey.TypesAdd),
+        onAdd = model::addType,
     )
     FieldButton(
         label = t(TranslationKey.ExpenseFormDate),

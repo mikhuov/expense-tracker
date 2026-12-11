@@ -17,6 +17,5 @@ data class UserSettings(
     val monthStartDay: Int,
     val timeZone: String,
     val usualIncomeCents: Long,
-    val typeCount: Int,
     val today: String,
 )

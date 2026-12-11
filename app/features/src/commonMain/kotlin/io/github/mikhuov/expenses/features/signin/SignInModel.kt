@@ -4,6 +4,8 @@ import io.github.mikhuov.expenses.core.api.ApiResult
 import io.github.mikhuov.expenses.core.api.errorMessageKey
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
 import io.github.mikhuov.expenses.core.session.SessionManager
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +25,11 @@ data class SignInState(
         get() = !isSubmitting && email.contains("@") && password.length >= PASSWORD_MIN_LENGTH
 }
 
-class SignInModel(private val session: SessionManager, private val scope: CoroutineScope) {
+class SignInModel internal constructor(
+    private val session: SessionManager,
+    private val haptics: Haptics,
+    private val scope: CoroutineScope,
+) {
     private val mutableState = MutableStateFlow(SignInState())
     val state: StateFlow<SignInState> = mutableState.asStateFlow()
 
@@ -41,6 +47,7 @@ class SignInModel(private val session: SessionManager, private val scope: Corout
         mutableState.update { it.copy(isSubmitting = true, error = null) }
         scope.launch {
             val result = session.signIn(current.email, current.password)
+            if (result is ApiResult.Success) haptics.play(Haptic.Success)
             mutableState.update { it.copy(isSubmitting = false, error = errorFor(result)) }
         }
     }

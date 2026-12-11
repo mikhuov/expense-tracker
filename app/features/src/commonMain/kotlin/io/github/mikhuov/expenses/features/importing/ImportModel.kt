@@ -13,6 +13,8 @@ import io.github.mikhuov.expenses.core.importing.ImportCheck
 import io.github.mikhuov.expenses.core.importing.ImportProblem
 import io.github.mikhuov.expenses.core.importing.readCsv
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,6 +70,7 @@ private data class Progress(
 class ImportModel internal constructor(
     private val api: ImportApi,
     private val changes: Changes,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
     private val scope: CoroutineScope,
 ) {
@@ -125,7 +128,10 @@ class ImportModel internal constructor(
                     else -> current.copy(working = null, added = result.value.ready)
                 }
             }
-            if (step == Step.Add && result is ApiResult.Success) changes.announce()
+            if (step == Step.Add && result is ApiResult.Success) {
+                haptics.play(Haptic.Success)
+                changes.announce()
+            }
         }
     }
 }

@@ -24,6 +24,7 @@ struct IncomeSourceFormSheet: View {
                     error: state.amountError,
                     onValueChange: { model.onAmountChange(text: $0) }
                 )
+                NoteText(localizer.t(.incomeSourceAmountNote))
                 if let error = state.error {
                     ErrorNote(error)
                 }

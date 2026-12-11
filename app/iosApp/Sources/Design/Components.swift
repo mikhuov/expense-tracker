@@ -1,5 +1,6 @@
 import Shared
 import SwiftUI
+import UIKit
 
 extension View {
     func hardShadow<S: InsettableShape>(_ shape: S, offset: CGFloat) -> some View {
@@ -14,20 +15,56 @@ extension View {
 
 private let sheetHeightFraction = 0.85
 
+// The system sheet floats inset from the screen edges on iOS 26, so sheets are drawn here like on Android.
 extension View {
-    func sheetSurface() -> some View {
-        frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    func sheetHost<Item: Hashable, Content: View>(
+        _ item: Item?,
+        onDismiss: @escaping () -> Void,
+        @ViewBuilder content: @escaping (Item) -> Content
+    ) -> some View {
+        overlay {
+            GeometryReader { proxy in
+                ZStack(alignment: .bottom) {
+                    if item != nil {
+                        Tokens.Colors.ink.opacity(scrimOpacity)
+                            .ignoresSafeArea()
+                            .onTapGesture(perform: onDismiss)
+                            .transition(.opacity)
+                    }
+                    if let item {
+                        SheetPanel(height: (proxy.size.height + proxy.safeAreaInsets.top + proxy.safeAreaInsets.bottom) * sheetHeightFraction) {
+                            content(item)
+                        }
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape, onDismiss)
+                        .transition(.move(edge: .bottom))
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .ignoresSafeArea(.container, edges: .bottom)
+            }
+            .animation(.easeOut(duration: Tokens.Motion.slideMs / 1000), value: item)
+        }
+    }
+}
+
+private struct SheetPanel<Content: View>: View {
+    let height: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: Tokens.Radius.card, topTrailingRadius: Tokens.Radius.card)
+        content()
+            .frame(maxWidth: .infinity, alignment: .top)
+            .frame(height: height, alignment: .top)
+            .background(Tokens.Colors.paper)
+            .clipShape(shape)
             .overlay {
-                UnevenRoundedRectangle(topLeadingRadius: Tokens.Radius.card, topTrailingRadius: Tokens.Radius.card)
+                shape
                     .strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.regular)
                     .padding(.bottom, -Tokens.Border.regular)
-                    .ignoresSafeArea()
                     .allowsHitTesting(false)
             }
-            .presentationDetents([.fraction(sheetHeightFraction)])
-            .presentationCornerRadius(Tokens.Radius.card)
-            .presentationBackground(Tokens.Colors.paper)
-            .presentationDragIndicator(.hidden)
     }
 }
 
@@ -60,20 +97,35 @@ struct AppCard<Content: View>: View {
     }
 }
 
+struct RowGroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.horizontal, Tokens.Space.l)
+            .padding(.vertical, Tokens.Space.xxs)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .surface(RoundedRectangle(cornerRadius: Tokens.Radius.card), fill: Tokens.Colors.paper)
+    }
+}
+
 enum PillVariant {
     case outline, solid, accent
 }
 
 struct PressableButtonStyle: ButtonStyle {
-    let haptic: Bool
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? Tokens.Motion.pressScale : 1)
             .animation(.easeOut(duration: Tokens.Motion.pressMs / 1000), value: configuration.isPressed)
-            .sensoryFeedback(.impact(weight: .medium), trigger: configuration.isPressed) { _, isPressed in
-                haptic && isPressed
-            }
+    }
+}
+
+// A quick tap inside a scroll view never reports the button as pressed, so the haptic goes with the tap instead.
+private func withTapHaptic(_ action: @escaping () -> Void) -> () -> Void {
+    {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        action()
     }
 }
 
@@ -85,7 +137,20 @@ struct PillButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Pill(label: label, variant: variant, enabled: enabled, fullWidth: fullWidth, hasHaptic: enabled && variant == .accent, action: action)
+    }
+}
+
+private struct Pill: View {
+    let label: String
+    let variant: PillVariant
+    let enabled: Bool
+    let fullWidth: Bool
+    let hasHaptic: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: hasHaptic ? withTapHaptic(action) : action) {
             Text(label)
                 .textStyle(TextStyles.bodyStrong, color: contentColor)
                 .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: Tokens.Size.control)
@@ -93,7 +158,7 @@ struct PillButton: View {
                 .surface(Capsule(), fill: fillColor, border: enabled ? Tokens.Colors.ink : Tokens.Colors.line)
                 .hardShadow(Capsule(), offset: isRaised ? Tokens.Shadow.small : 0)
         }
-        .buttonStyle(PressableButtonStyle(haptic: isRaised))
+        .buttonStyle(PressableButtonStyle())
         .disabled(!enabled)
     }
 
@@ -121,7 +186,7 @@ struct BackButton: View {
     let action: () -> Void
 
     var body: some View {
-        PillButton(label: label, action: action)
+        Pill(label: label, variant: .outline, enabled: true, fullWidth: false, hasHaptic: true, action: action)
     }
 }
 
@@ -189,13 +254,15 @@ struct AppTextField: View {
 
 private let currencySign = "€"
 private let openMark = "▾"
-private let previousMark = "‹"
 private let nextMark = "›"
 private let closedMark = "▸"
 private let detailSeparator = "·"
 private let chosenMark = "✓"
 private let daysInWeek = 7
 private let monthsInRow = 4
+private let calendarAmountMinScale = 0.6
+private let chevronTip = 0.25
+private let chevronTail = 0.75
 private let scrimOpacity = 0.4
 
 private struct FieldErrorText: View {
@@ -292,17 +359,25 @@ struct FlowLayout: Layout {
 }
 
 struct TypeChips: View {
-    let label: String
+    let label: String?
     let chips: [TypeChip]
     var error: String?
+    var addLabel: String?
+    var onAdd: (() -> Void)?
+    var isChoice: Bool = true
     let onSelect: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Space.xs) {
-            Eyebrow(label)
+            if let label {
+                Eyebrow(label)
+            }
             FlowLayout(spacing: Tokens.Space.xs) {
                 ForEach(chips, id: \.id) { chip in
-                    ChipButton(name: chip.name, colour: chip.colour, isSelected: chip.isSelected, action: { onSelect(chip.id) })
+                    ChipButton(name: chip.name, colour: chip.colour, isSelected: chip.isSelected, isChoice: isChoice, action: { onSelect(chip.id) })
+                }
+                if let addLabel, let onAdd {
+                    ChipButton(name: addLabel, colour: nil, isSelected: false, isChoice: false, action: onAdd)
                 }
             }
             if let error {
@@ -331,6 +406,7 @@ private struct ChipButton: View {
     let name: String
     let colour: TypeColour?
     let isSelected: Bool
+    var isChoice: Bool = true
     let action: () -> Void
 
     var body: some View {
@@ -348,7 +424,8 @@ private struct ChipButton: View {
             .background(Capsule().fill(background))
             .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
         }
-        .buttonStyle(PressableButtonStyle(haptic: false))
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityAddTraits(isChoice && isSelected ? .isSelected : [])
     }
 }
 
@@ -376,7 +453,7 @@ struct FieldButton: View {
                     border: isBad ? Tokens.Colors.danger : Tokens.Colors.ink
                 )
             }
-            .buttonStyle(PressableButtonStyle(haptic: false))
+            .buttonStyle(PressableButtonStyle())
             if let error {
                 FieldErrorText(error)
             }
@@ -512,7 +589,7 @@ private struct Tappable<Content: View>: View {
     var body: some View {
         if let onClick {
             Button(action: onClick) { content().contentShape(Rectangle()) }
-                .buttonStyle(PressableButtonStyle(haptic: false))
+                .buttonStyle(PressableButtonStyle())
         } else {
             content()
         }
@@ -672,8 +749,6 @@ private struct BottomLine: ViewModifier {
 struct ListRow: View {
     let label: String
     var value: String?
-    var colour: TypeColour?
-    var tag: String?
     var isSelected: Bool = false
     var hasRule: Bool = true
     var onClick: (() -> Void)?
@@ -683,22 +758,43 @@ struct ListRow: View {
         let trailing = [value, mark].compactMap { $0 }.joined(separator: " ")
         Tappable(onClick: onClick) {
             HStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    if let colour {
-                        TypeDot(colour: colour).padding(.trailing, Tokens.Space.xs)
-                    }
-                    RowLabel(text: label, style: TextStyles.body)
-                    if let tag {
-                        TagPill(text: tag)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                RowLabel(text: label, style: TextStyles.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 if !trailing.isEmpty {
                     Text(trailing).textStyle(TextStyles.small).fixedSize().padding(.leading, Tokens.Space.s)
                 }
             }
             .padding(.vertical, Tokens.Space.m)
             .modifier(BottomLine(isShown: hasRule))
+        }
+    }
+}
+
+struct TypeRow: View {
+    let name: String
+    let detail: String
+    let colour: TypeColour
+    var onClick: (() -> Void)?
+
+    var body: some View {
+        Tappable(onClick: onClick) {
+            HStack(spacing: 0) {
+                Circle()
+                    .fill(colour.color)
+                    .overlay(Circle().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.regular))
+                    .frame(width: Tokens.Size.swatch, height: Tokens.Size.swatch)
+                    .padding(.trailing, Tokens.Space.m)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(name).textStyle(TextStyles.bodyStrong).lineLimit(1)
+                    Text(detail).textStyle(TextStyles.small, color: Tokens.Colors.muted)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if onClick != nil {
+                    Text(nextMark).textStyle(TextStyles.small).padding(.leading, Tokens.Space.s)
+                }
+            }
+            .padding(.vertical, Tokens.Space.m)
+            .modifier(BottomLine(isShown: true))
         }
     }
 }
@@ -790,7 +886,7 @@ private struct SwatchButton: View {
                 )
                 .padding(Tokens.Border.regular + Tokens.Border.thin)
         }
-        .buttonStyle(PressableButtonStyle(haptic: false))
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -829,7 +925,7 @@ private struct DayButton: View {
                 .background(Circle().fill(isSelected ? Tokens.Colors.ink : Color.clear))
                 .contentShape(Circle())
         }
-        .buttonStyle(PressableButtonStyle(haptic: false))
+        .buttonStyle(PressableButtonStyle())
     }
 }
 
@@ -869,7 +965,7 @@ struct SegmentedControl: View {
                         .background(Capsule().fill(isOn ? Tokens.Colors.ink : Tokens.Colors.paper))
                         .contentShape(Capsule())
                 }
-                .buttonStyle(PressableButtonStyle(haptic: false))
+                .buttonStyle(PressableButtonStyle())
             }
         }
         .padding(Tokens.Space.xxs)
@@ -954,7 +1050,7 @@ struct TabDock: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
-                Button(action: item.action) {
+                Button(action: withTapHaptic(item.action)) {
                     Text(item.label)
                         .textStyle(TextStyles.small, color: item.selected ? Tokens.Colors.paper : Tokens.Colors.ink)
                         .lineLimit(1)
@@ -962,7 +1058,7 @@ struct TabDock: View {
                         .padding(.vertical, Tokens.Space.s)
                         .background(Capsule().fill(item.selected ? Tokens.Colors.ink : Tokens.Colors.paper))
                 }
-                .buttonStyle(PressableButtonStyle(haptic: false))
+                .buttonStyle(PressableButtonStyle())
             }
         }
         .padding(Tokens.Space.xxs)
@@ -987,31 +1083,55 @@ struct ScreenColumn<Content: View>: View {
     }
 }
 
-private struct RoundIconButton: View {
-    let mark: String
+private enum StepDirection {
+    case previous, next
+}
+
+private struct Chevron: Shape {
+    let direction: StepDirection
+
+    func path(in rect: CGRect) -> Path {
+        let tip = direction == .previous ? chevronTip : chevronTail
+        let tail = direction == .previous ? chevronTail : chevronTip
+        var path = Path()
+        path.move(to: CGPoint(x: rect.width * tail, y: 0))
+        path.addLine(to: CGPoint(x: rect.width * tip, y: rect.height / 2))
+        path.addLine(to: CGPoint(x: rect.width * tail, y: rect.height))
+        return path
+    }
+}
+
+private struct StepButton: View {
+    let direction: StepDirection
+    let label: String
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(mark)
-                .textStyle(TextStyles.bodyStrong)
-                .frame(width: Tokens.Size.iconButton, height: Tokens.Size.iconButton)
-                .overlay(Circle().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
+        Button(action: withTapHaptic(action)) {
+            Chevron(direction: direction)
+                .stroke(Tokens.Colors.ink, style: StrokeStyle(lineWidth: Tokens.Border.bold, lineCap: .round, lineJoin: .round))
+                .frame(width: Tokens.Size.chevron, height: Tokens.Size.chevron)
+                .frame(width: Tokens.Size.stepButton, height: Tokens.Size.stepButton)
+                .surface(Circle(), fill: Tokens.Colors.paper)
+                .hardShadow(Circle(), offset: Tokens.Shadow.small)
                 .contentShape(Circle())
         }
-        .buttonStyle(PressableButtonStyle(haptic: false))
+        .buttonStyle(PressableButtonStyle())
+        .accessibilityLabel(label)
     }
 }
 
 struct MonthHeader: View {
     let title: String
     var caption: String?
+    let previousLabel: String
+    let nextLabel: String
     let onPrevious: () -> Void
     let onNext: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            RoundIconButton(mark: previousMark, action: onPrevious)
+            StepButton(direction: .previous, label: previousLabel, action: onPrevious)
             Spacer()
             VStack(spacing: 0) {
                 if let caption {
@@ -1020,7 +1140,7 @@ struct MonthHeader: View {
                 TitleText(title)
             }
             Spacer()
-            RoundIconButton(mark: nextMark, action: onNext)
+            StepButton(direction: .next, label: nextLabel, action: onNext)
         }
     }
 }
@@ -1031,15 +1151,14 @@ struct CalendarGrid: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 0) {
+        VStack(spacing: Tokens.Space.xxs) {
+            HStack(spacing: Tokens.Space.xxs) {
                 ForEach(Array(weekdays.enumerated()), id: \.offset) { _, weekday in
                     Eyebrow(weekday).frame(maxWidth: .infinity)
                 }
             }
-            .padding(.bottom, Tokens.Space.xxs)
             ForEach(Array(weeks.enumerated()), id: \.offset) { _, week in
-                HStack(spacing: 0) {
+                HStack(spacing: Tokens.Space.xxs) {
                     ForEach(Array(week.enumerated()), id: \.offset) { _, cell in
                         CalendarSlot(day: cell.day, onSelect: onSelect)
                     }
@@ -1054,13 +1173,12 @@ private struct CalendarSlot: View {
     let onSelect: (String) -> Void
 
     var body: some View {
-        ZStack(alignment: .top) {
-            Rectangle().fill(Tokens.Colors.line).frame(height: Tokens.Border.thin)
+        ZStack {
             if let day {
                 CalendarDayButton(day: day, action: { onSelect(day.date) })
             }
         }
-        .frame(maxWidth: .infinity, minHeight: Tokens.Size.calendarCell, maxHeight: Tokens.Size.calendarCell, alignment: .top)
+        .frame(maxWidth: .infinity, minHeight: Tokens.Size.calendarCell, maxHeight: Tokens.Size.calendarCell)
     }
 }
 
@@ -1073,35 +1191,46 @@ private struct CalendarDayButton: View {
             cell
         } else {
             Button(action: action) { cell.contentShape(Rectangle()) }
-                .buttonStyle(PressableButtonStyle(haptic: false))
+                .buttonStyle(PressableButtonStyle())
         }
+    }
+
+    private var fill: Color {
+        if day.isOutside { return Color.clear }
+        return day.isSelected ? Tokens.Colors.ink : Tokens.Colors.stock
+    }
+
+    private var edge: Color {
+        day.isToday && !day.isSelected ? Tokens.Colors.ink : Color.clear
     }
 
     private var labelColor: Color {
         if day.isOutside { return Tokens.Colors.line }
-        return day.isToday ? Tokens.Colors.paper : Tokens.Colors.ink
+        return day.isSelected ? Tokens.Colors.paper : Tokens.Colors.ink
+    }
+
+    private var amountColor: Color {
+        if day.isAmountDue { return Tokens.Colors.leader }
+        return day.isSelected ? Tokens.Colors.paper : Tokens.Colors.ink
     }
 
     private var cell: some View {
-        let ringGap = Tokens.Border.thin + Tokens.Border.regular / 2
+        let shape = RoundedRectangle(cornerRadius: Tokens.Radius.inner)
         return VStack(spacing: 0) {
-            Text(day.label)
-                .textStyle(TextStyles.label, color: labelColor)
-                .frame(width: Tokens.Size.calendarMark, height: Tokens.Size.calendarMark)
-                .background(Circle().fill(day.isToday ? Tokens.Colors.ink : Color.clear))
-                .background(
-                    Circle()
-                        .stroke(day.isSelected ? Tokens.Colors.violet : Color.clear, lineWidth: Tokens.Border.regular)
-                        .padding(-ringGap)
-                )
+            Text(day.label).textStyle(TextStyles.bodyStrong, color: labelColor)
+            Spacer(minLength: 0)
             if let amount = day.amount {
                 Text(amount)
-                    .textStyle(TextStyles.calendarAmount, color: day.isAmountDue ? Tokens.Colors.leader : Tokens.Colors.ink)
-                    .padding(.top, Tokens.Border.regular + Tokens.Border.thin)
+                    .textStyle(TextStyles.calendarAmount, color: amountColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(calendarAmountMinScale)
             }
         }
-        .padding(.top, Tokens.Space.xxs)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, Tokens.Border.regular)
+        .padding(.vertical, Tokens.Space.xs)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(shape.fill(fill))
+        .overlay(shape.strokeBorder(edge, lineWidth: Tokens.Border.regular))
     }
 }
 
@@ -1154,7 +1283,10 @@ extension View {
                     Tokens.Colors.ink.opacity(scrimOpacity)
                         .ignoresSafeArea()
                         .onTapGesture(perform: onDismiss)
-                    content(item).padding(.horizontal, Tokens.Space.xl)
+                    content(item)
+                        .accessibilityAddTraits(.isModal)
+                        .accessibilityAction(.escape, onDismiss)
+                        .padding(.horizontal, Tokens.Space.xl)
                 }
                 .transition(.opacity)
             }

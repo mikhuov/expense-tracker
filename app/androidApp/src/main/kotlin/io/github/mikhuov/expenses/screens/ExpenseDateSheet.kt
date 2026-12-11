@@ -18,7 +18,13 @@ fun ExpenseDateSheet(model: ExpenseFormModel) {
 
     ScreenColumn {
         Eyebrow(text = t(TranslationKey.ExpenseDateTitle))
-        MonthHeader(title = calendar.title, onPrevious = model::showPreviousMonth, onNext = model::showNextMonth)
+        MonthHeader(
+            title = calendar.title,
+            previousLabel = t(TranslationKey.CommonPrevious),
+            nextLabel = t(TranslationKey.CommonNext),
+            onPrevious = model::showPreviousMonth,
+            onNext = model::showNextMonth,
+        )
         CalendarGrid(weekdays = calendar.weekdays, weeks = calendar.weeks, onSelect = model::pickDate)
     }
 }

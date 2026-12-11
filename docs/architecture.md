@@ -51,9 +51,23 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
   is exhaustive, so a new route fails the build until both platforms handle
   it.
 - Every change records its direction (forward, back, tab, sheet, root).
-  Android picks the transition from it. iOS uses `NavigationStack` and
-  `sheet`, which give the native equivalents; a swipe back reports the new
-  depth to the navigator.
+  Android picks the transition from it. iOS uses `NavigationStack`, which
+  gives the native push and pop; a swipe back reports the new depth to the
+  navigator.
+- Sheets and dialogs are drawn by the app on both platforms, full width from
+  the bottom edge. The system sheet on iOS 26 floats inset from the screen
+  edges, so it is not used.
+
+## Haptics
+
+- A tap haptic belongs to the component: raised buttons, `BackButton`, the
+  month step buttons and the tab dock play it when tapped. It goes with the
+  tap rather than the press, because a quick tap in a scrolling screen is
+  pressed and released before the press is ever seen.
+- An outcome haptic belongs to the shared model. A save, delete, sign-in or
+  sign-out that succeeds calls `Haptics.play` (`Success` or `Impact`), and the
+  root view on each platform plays what `Haptics.requests` sends. A view never
+  decides that something was saved.
 
 ## Session
 

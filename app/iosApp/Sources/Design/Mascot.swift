@@ -200,7 +200,7 @@ struct MascotOverlay: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(PressableButtonStyle(haptic: false))
+                .buttonStyle(PressableButtonStyle())
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }

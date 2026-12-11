@@ -16,13 +16,14 @@ import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.calendar.CalendarCell
 import io.github.mikhuov.expenses.features.calendar.CalendarDay
 import io.github.mikhuov.expenses.features.calendar.wholeWeeks
 import io.github.mikhuov.expenses.features.offline.ShownExpense
 import io.github.mikhuov.expenses.features.offline.notCountedNote
-import io.github.mikhuov.expenses.features.offline.touching
 import io.github.mikhuov.expenses.features.offline.pendingTag
+import io.github.mikhuov.expenses.features.offline.touching
 import io.github.mikhuov.expenses.features.offline.typeName
 import io.github.mikhuov.expenses.features.offline.withPending
 import kotlinx.coroutines.CoroutineScope
@@ -107,9 +108,11 @@ class MonthModel internal constructor(
     private val incomeApi: IncomeApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     private val strings: StateFlow<Strings>,
     pending: StateFlow<List<PendingChange>>,
     private val clock: () -> LocalDate,
+    private val openNewExpense: (LocalDate?) -> Unit,
     private val scope: CoroutineScope,
 ) {
     private val shown = MutableStateFlow(Shown())
@@ -168,6 +171,13 @@ class MonthModel internal constructor(
         shown.update { it.copy(selectedDay = LocalDate.parse(date)) }
     }
 
+    fun addExpense() {
+        val current = shown.value
+        val view = current.view
+        val isCalendar = current.layout == MonthLayout.Calendar && view != null && !current.failed
+        openNewExpense(if (isCalendar) current.dayShownIn(view, clock()) else null)
+    }
+
     fun showType(typeId: String) {
         val wasElsewhere = shown.value.requested != null
         shown.update { it.copy(requested = null, filter = typeId, layout = MonthLayout.List, selectedDay = null) }
@@ -181,7 +191,7 @@ class MonthModel internal constructor(
         val view = current.view ?: return
         val line = view.income.lines.firstOrNull { it.sourceId == sourceId } ?: return
         val monthName = current.titleOf(LocalDate.parse(view.month), view.isCurrent, clock(), strings.value)
-        incomeEditor = MonthIncomeModel(line, view.month, monthName, incomeApi, navigator, changes, strings, scope)
+        incomeEditor = MonthIncomeModel(line, view.month, monthName, incomeApi, navigator, changes, haptics, strings, scope)
         navigator.present(Route.MonthIncome(view.month, sourceId))
     }
 
@@ -205,6 +215,12 @@ private fun Shown.after(result: ApiResult<MonthView>): Shown = when (result) {
         filter = filter?.takeIf { typeId -> result.value.byType.any { it.typeId == typeId } },
     )
     is ApiResult.Refused, ApiResult.Unavailable -> copy(isLoading = false, failed = true)
+}
+
+private fun Shown.dayShownIn(view: MonthView, today: LocalDate): LocalDate {
+    val first = LocalDate.parse(view.firstDay)
+    val last = LocalDate.parse(view.lastDay)
+    return selectedDay ?: today.takeIf { it in first..last } ?: first
 }
 
 private fun Shown.showsYear(month: LocalDate, isCurrent: Boolean, today: LocalDate): Boolean =
@@ -231,7 +247,7 @@ private fun monthState(shown: Shown, strings: Strings, pending: List<PendingChan
 private fun MonthView.toContent(shown: Shown, strings: Strings, pending: List<PendingChange>, today: LocalDate): MonthContent {
     val first = LocalDate.parse(firstDay)
     val last = LocalDate.parse(lastDay)
-    val selected = shown.selectedDay ?: today.takeIf { it in first..last } ?: first
+    val selected = shown.dayShownIn(this, today)
     val filter = shown.filter?.takeIf { typeId -> byType.any { it.typeId == typeId } }
     val isShown = { day: String -> day in firstDay..lastDay }
     val listed = expenses.withPending(pending, isShown)
@@ -313,8 +329,8 @@ private fun MonthView.calendarWeeks(first: LocalDate, last: LocalDate, selected:
                     isToday = date == today && !isOutside,
                     amount = when {
                         isOutside -> null
-                        spent > 0 -> MoneyFormatter.wholeEuros(spent)
-                        due > 0 -> MoneyFormatter.wholeEuros(due)
+                        spent > 0 -> MoneyFormatter.format(spent)
+                        due > 0 -> MoneyFormatter.format(due)
                         else -> null
                     },
                     isAmountDue = spent == 0L && due > 0,
