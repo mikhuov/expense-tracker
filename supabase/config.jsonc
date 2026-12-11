@@ -195,8 +195,13 @@
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
     // "jwt_issuer": "",
-    // Path to JWT signing key. DO NOT commit your signing keys file to git.
-    // "signing_keys_path": "./signing_keys.json",
+    // The CLI's default keys are public and the same on every machine: with them anyone who reaches
+    // the API acts as service_role. The values come from the git-ignored supabase/.env, and a missing
+    // variable is not an error: the CLI then uses the literal env(...) text as the key.
+    "signing_keys_path": "./signing_keys.json",
+    "jwt_secret": "env(LOCAL_JWT_SECRET)",
+    "publishable_key": "env(LOCAL_PUBLISHABLE_KEY)",
+    "secret_key": "env(LOCAL_SECRET_KEY)",
     // If disabled, the refresh token will never expire.
     "enable_refresh_token_rotation": true,
     // Allows refresh tokens to be reused after expiry, up to the specified interval in seconds.

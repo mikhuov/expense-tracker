@@ -150,9 +150,19 @@ Run from the repository root. The local stack needs a running Docker.
 | `npx supabase functions serve` | Runs the Edge Functions locally |
 | `npx deno test --allow-env supabase/functions` | Runs the Edge Function tests |
 
+- The local stack uses its own keys, never the CLI's public defaults. Once,
+  before the first `npx supabase start`, create the two git-ignored files it
+  reads (the second command adds a key each time it runs):
+  ```
+  printf 'LOCAL_JWT_SECRET=%s\nLOCAL_PUBLISHABLE_KEY=sb_publishable_%s\nLOCAL_SECRET_KEY=sb_secret_%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > supabase/.env
+  npx supabase gen signing-key --algorithm ES256
+  ```
+  Without `supabase/.env` the stack still starts, with the literal `env(...)`
+  text from the config as its keys, which are then public.
 - The app uses Supabase only when `app/local.properties` has `supabase.url`
-  and `supabase.publishableKey`. Without them, or when launched with the
-  fake options above, it uses the fake.
+  and `supabase.publishableKey` (locally, the value of
+  `LOCAL_PUBLISHABLE_KEY`). Without them, or when launched with the fake
+  options above, it uses the fake.
 - For the local stack on an Android emulator, run
   `adb reverse tcp:54321 tcp:54321` once per emulator start.
 - Schema changes go through migration files only. Every table has row-level

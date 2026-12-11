@@ -17,3 +17,4 @@ DerivedData/
 # Secrets
 .env
 .env.*
+supabase/signing_keys.json
