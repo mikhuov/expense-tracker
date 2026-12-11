@@ -425,6 +425,27 @@ fun FieldButton(
 }
 
 @Composable
+fun CodeBlock(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        style = TextStyles.Amount,
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Tokens.Colors.Paper, InnerShape)
+            .border(Tokens.Border.Regular, Tokens.Colors.Ink, InnerShape)
+            .padding(Tokens.Space.M),
+    )
+}
+
+@Composable
+fun ProblemRow(title: String, message: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().bottomLine().padding(vertical = Tokens.Space.M)) {
+        BasicText(text = title, style = TextStyles.BodyStrong)
+        BasicText(text = message, style = TextStyles.FieldError)
+    }
+}
+
+@Composable
 fun ErrorNote(text: String, modifier: Modifier = Modifier) {
     BasicText(
         text = text,

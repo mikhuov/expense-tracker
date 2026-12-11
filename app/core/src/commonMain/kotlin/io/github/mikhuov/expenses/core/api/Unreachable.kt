@@ -4,6 +4,10 @@ import io.github.mikhuov.expenses.core.expenses.Expense
 import io.github.mikhuov.expenses.core.expenses.ExpenseInput
 import io.github.mikhuov.expenses.core.expenses.ExpensesApi
 import io.github.mikhuov.expenses.core.i18n.AppLocale
+import io.github.mikhuov.expenses.core.importing.Export
+import io.github.mikhuov.expenses.core.importing.ImportApi
+import io.github.mikhuov.expenses.core.importing.ImportCheck
+import io.github.mikhuov.expenses.core.importing.ImportRow
 import io.github.mikhuov.expenses.core.income.IncomeApi
 import io.github.mikhuov.expenses.core.income.IncomeSources
 import io.github.mikhuov.expenses.core.insights.InsightsApi
@@ -19,7 +23,7 @@ import io.github.mikhuov.expenses.core.types.ExpenseType
 import io.github.mikhuov.expenses.core.types.TypeInput
 import io.github.mikhuov.expenses.core.types.TypesApi
 
-class Unreachable : MonthApi, ExpensesApi, TypesApi, IncomeApi, RecurringApi, SettingsApi, InsightsApi {
+class Unreachable : MonthApi, ExpensesApi, TypesApi, IncomeApi, RecurringApi, SettingsApi, InsightsApi, ImportApi {
     override suspend fun month(month: String?): ApiResult<MonthView> = ApiResult.Unavailable
     override suspend fun expense(id: String): ApiResult<Expense> = ApiResult.Unavailable
     override suspend fun add(expense: ExpenseInput): ApiResult<Unit> = ApiResult.Unavailable
@@ -40,4 +44,7 @@ class Unreachable : MonthApi, ExpensesApi, TypesApi, IncomeApi, RecurringApi, Se
     override suspend fun setMonthStartDay(day: Int): ApiResult<Unit> = ApiResult.Unavailable
     override suspend fun setTimeZone(timeZone: String): ApiResult<Unit> = ApiResult.Unavailable
     override suspend fun nextQuip(locale: AppLocale): ApiResult<Quip?> = ApiResult.Unavailable
+    override suspend fun preview(rows: List<ImportRow>): ApiResult<ImportCheck> = ApiResult.Unavailable
+    override suspend fun run(rows: List<ImportRow>): ApiResult<ImportCheck> = ApiResult.Unavailable
+    override suspend fun export(): ApiResult<Export> = ApiResult.Unavailable
 }

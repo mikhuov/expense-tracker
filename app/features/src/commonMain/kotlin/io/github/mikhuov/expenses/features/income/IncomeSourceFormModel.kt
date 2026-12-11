@@ -49,7 +49,7 @@ class IncomeSourceFormModel internal constructor(
 ) {
     internal val route = Route.IncomeSourceForm(formId)
     private val draft = MutableStateFlow(
-        SourceDraft(name = source?.name.orEmpty(), amountText = source?.let { AmountInput.toText(it.usualCents) }.orEmpty()),
+        SourceDraft(name = source?.name.orEmpty(), amountText = source?.usualCents?.let(AmountInput::toText).orEmpty()),
     )
     val state: StateFlow<IncomeSourceFormState> = combine(draft, strings, ::formState)
         .stateIn(scope, SharingStarted.WhileSubscribed(), formState(draft.value, strings.value))

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class IncomeSourceRow(val sourceId: String, val name: String, val amount: String)
+data class IncomeSourceRow(val sourceId: String, val name: String, val amount: String?)
 
 data class IncomeSourcesState(
     val isLoading: Boolean = true,
@@ -92,5 +92,5 @@ private fun sourcesState(loaded: Loaded) = IncomeSourcesState(
     isLoading = loaded.isLoading,
     failed = loaded.failed,
     total = loaded.sources?.let { MoneyFormatter.format(it.usualTotalCents) },
-    rows = loaded.sources?.sources.orEmpty().map { IncomeSourceRow(it.sourceId, it.name, MoneyFormatter.format(it.usualCents)) },
+    rows = loaded.sources?.sources.orEmpty().map { IncomeSourceRow(it.sourceId, it.name, it.usualCents?.let(MoneyFormatter::format)) },
 )

@@ -384,6 +384,41 @@ struct FieldButton: View {
     }
 }
 
+struct CodeBlock: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .textStyle(TextStyles.amount)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Tokens.Space.m)
+            .surface(
+                RoundedRectangle(cornerRadius: Tokens.Radius.inner),
+                fill: Tokens.Colors.paper,
+                border: Tokens.Colors.ink
+            )
+    }
+}
+
+struct ProblemRow: View {
+    let title: String
+    let message: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).textStyle(TextStyles.bodyStrong)
+            Text(message).textStyle(TextStyles.fieldError)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, Tokens.Space.m)
+        .modifier(BottomLine(isShown: true))
+    }
+}
+
 struct ErrorNote: View {
     let text: String
 

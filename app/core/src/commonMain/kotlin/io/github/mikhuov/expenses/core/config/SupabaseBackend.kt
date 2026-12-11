@@ -8,6 +8,8 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.mikhuov.expenses.core.api.Rpc
 import io.github.mikhuov.expenses.core.expenses.ExpensesApi
 import io.github.mikhuov.expenses.core.expenses.SupabaseExpensesApi
+import io.github.mikhuov.expenses.core.importing.ImportApi
+import io.github.mikhuov.expenses.core.importing.SupabaseImportApi
 import io.github.mikhuov.expenses.core.income.IncomeApi
 import io.github.mikhuov.expenses.core.income.SupabaseIncomeApi
 import io.github.mikhuov.expenses.core.insights.InsightsApi
@@ -46,4 +48,5 @@ class SupabaseBackend(config: BackendConfig, sessionStore: SessionStore, httpEng
     val incomeApi: IncomeApi = SupabaseIncomeApi(rpc)
     val recurringApi: RecurringApi = SupabaseRecurringApi(rpc)
     val settingsApi: SettingsApi = SupabaseSettingsApi(rpc)
+    val importApi: ImportApi = SupabaseImportApi(rpc)
 }

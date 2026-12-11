@@ -23,9 +23,17 @@ struct SettingsScreen: View {
                 Eyebrow(localizer.t(.settingsSecurity))
                 ListRow(label: localizer.t(.settingsChangePassword), onClick: { model.openChangePassword() })
                 Eyebrow(localizer.t(.settingsData))
+                ListRow(label: localizer.t(.settingsImportCsv), onClick: { model.openImport() })
+                ListRow(label: localizer.t(.settingsExportCsv), value: state.export, onClick: { model.export() })
                 ListRow(label: localizer.t(.settingsSyncNow), value: state.sync, onClick: { model.syncNow() })
                 ListRow(label: localizer.t(.settingsSignOut), hasRule: false, onClick: { model.signOut() })
             }
+            .fileSharer(
+                file: state.exportFile,
+                onShown: { model.exportShown() },
+                onFailed: { model.exportFailed() },
+                onLeft: { model.settingsLeft() }
+            )
         }
     }
 }
