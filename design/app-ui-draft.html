@@ -627,14 +627,16 @@ h1, h2, h3, p { margin: 0; }
 						<div class="ledger"><span>Other</span><span class="dots"></span><span class="amt">−€640.50</span></div>
 						<div class="ledger total"><span>Left</span><span class="dots"></span><span class="amt">€1,409.50</span></div>
 					</div>
+					<p class="muted" style="font-size:13px;margin:8px 0 0">1 change isn't in these totals yet.</p>
 					<div class="eyebrow day">Today</div>
+					<div class="ledger"><span><i class="dot" style="background:var(--type-green)"></i>Food<span class="tag">Not synced</span></span><span class="dots"></span><span class="amt">€7.00</span></div>
 					<div class="ledger"><span><i class="dot" style="background:var(--orange)"></i>Lunch</span><span class="dots"></span><span class="amt">€12.50</span></div>
 					<div class="ledger"><span><i class="dot" style="background:var(--type-yellow)"></i>Beer</span><span class="dots"></span><span class="amt">€8.00</span></div>
 				</div>
-				<div class="pill off fab">+ Expense</div>
+				<div class="pill accent fab">+ Expense</div>
 				<div class="dock"><span>Home</span><span class="on">Month</span><span>Recurring</span><span>Settings</span></div>
 			</div>
-			<p class="note">Reading works from the cache. Adding is disabled until the connection is back.</p>
+			<p class="note">Reading works from the last saved copy. Expenses can still be added, changed and deleted: they wait, marked "Not synced", and are sent when the connection is back. A change the backend refuses is marked "Couldn't save" and shows its error when opened. Everything else needs the connection.</p>
 		</div>
 
 		<div class="shot">
@@ -858,10 +860,12 @@ h1, h2, h3, p { margin: 0; }
 					<div class="list-row"><span>Change password</span><span class="val">›</span></div>
 					<div class="eyebrow section-label">Data</div>
 					<div class="list-row"><span>Import and export CSV</span><span class="val">›</span></div>
+					<div class="list-row"><span>Sync now</span><span class="val">Synced 9:12 · 2 waiting ›</span></div>
 					<div class="list-row" style="border:0"><span>Sign out</span><span class="val">›</span></div>
 				</div>
 				<div class="dock"><span>Home</span><span>Month</span><span>Recurring</span><span class="on">Settings</span></div>
 			</div>
+			<p class="note">Sync now sends the changes that are waiting. With changes waiting, Sign out asks first, because signing out deletes them.</p>
 		</div>
 
 		<div class="shot">

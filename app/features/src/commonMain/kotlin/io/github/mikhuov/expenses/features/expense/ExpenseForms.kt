@@ -2,15 +2,16 @@ package io.github.mikhuov.expenses.features.expense
 
 import io.github.mikhuov.expenses.core.expenses.ExpensesApi
 import io.github.mikhuov.expenses.core.i18n.Strings
+import io.github.mikhuov.expenses.core.offline.Refusal
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.datetime.LocalDate
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 class ExpenseForms internal constructor(
     private val expensesApi: ExpensesApi,
@@ -19,6 +20,7 @@ class ExpenseForms internal constructor(
     private val changes: Changes,
     private val strings: StateFlow<Strings>,
     private val today: () -> LocalDate,
+    private val refusalOf: suspend (String) -> Refusal?,
     private val scope: CoroutineScope,
 ) {
     private val open = mutableMapOf<Route.ExpenseForm, ExpenseFormModel>()
@@ -46,6 +48,7 @@ class ExpenseForms internal constructor(
             changes = changes,
             strings = strings,
             clock = today,
+            refusalOf = refusalOf,
             scope = scope,
         )
         navigator.push(route)

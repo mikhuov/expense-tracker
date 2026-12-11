@@ -22,6 +22,8 @@ struct SettingsScreen: View {
                 ListRow(label: localizer.t(.settingsTypes), value: state.typeCount, onClick: onOpenTypes)
                 Eyebrow(localizer.t(.settingsSecurity))
                 ListRow(label: localizer.t(.settingsChangePassword), onClick: { model.openChangePassword() })
+                Eyebrow(localizer.t(.settingsData))
+                ListRow(label: localizer.t(.settingsSyncNow), value: state.sync, onClick: { model.syncNow() })
                 ListRow(label: localizer.t(.settingsSignOut), hasRule: false, onClick: { model.signOut() })
             }
         }

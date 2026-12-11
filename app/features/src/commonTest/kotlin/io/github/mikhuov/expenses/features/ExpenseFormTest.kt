@@ -16,16 +16,16 @@ import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
 import io.github.mikhuov.expenses.features.expense.ExpenseFormModel
 import io.github.mikhuov.expenses.features.expense.ExpenseForms
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 private const val FOOD_ID = "00000000-0000-0000-0000-0000000000f0"
 private const val MOST_CENTS = 10_000_000L
@@ -73,7 +73,7 @@ private class HeldExpenses : ExpensesApi {
 private class OpenForms(private val test: TestScope, expenses: ExpensesApi, today: () -> LocalDate = { LocalDate(2026, 12, 3) }) {
     val navigator = Navigator()
     val changes = Changes()
-    val forms = ExpenseForms(expenses, OneType(), navigator, changes, Translator(AppLocale.En).strings, today, test.backgroundScope)
+    val forms = ExpenseForms(expenses, OneType(), navigator, changes, Translator(AppLocale.En).strings, today, { null }, test.backgroundScope)
 
     fun openNew(): ExpenseFormModel {
         forms.openNew()

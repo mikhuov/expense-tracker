@@ -2,11 +2,14 @@ package io.github.mikhuov.expenses.core.format
 
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
+import kotlinx.datetime.toLocalDateTime
 
 private val MONTH_NAMES = listOf(
     TranslationKey.MonthName1, TranslationKey.MonthName2, TranslationKey.MonthName3, TranslationKey.MonthName4,
@@ -50,6 +53,13 @@ object DateText {
         )
         val key = if (withYear) TranslationKey.DateDayMonthYear else TranslationKey.DateDayMonth
         return strings.text(key, params)
+    }
+
+    fun moment(instant: Instant, zone: TimeZone, today: LocalDate, strings: Strings): String {
+        val local = instant.toLocalDateTime(zone)
+        val time = strings.text(TranslationKey.DateTime, mapOf("hour" to local.hour.toString(), "minute" to local.minute.toString().padStart(2, '0')))
+        if (local.date == today) return time
+        return strings.text(TranslationKey.DateDayTime, mapOf("date" to dayAndMonth(local.date, today, strings), "time" to time))
     }
 
     fun monthTitle(month: LocalDate, withYear: Boolean, strings: Strings): String {

@@ -8,10 +8,11 @@ import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.features.app.Changes
 import io.github.mikhuov.expenses.features.home.HomeModel
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 private class CountingMonthApi : MonthApi {
     var loads = 0
@@ -27,7 +28,7 @@ class HomeModelTest {
     fun aChangeLoadsTheMonthAgain() = runTest {
         val api = CountingMonthApi()
         val changes = Changes()
-        HomeModel(api, changes, Translator(AppLocale.En).strings, backgroundScope)
+        HomeModel(api, changes, Translator(AppLocale.En).strings, MutableStateFlow(emptyList()), backgroundScope)
         runCurrent()
 
         changes.announce()

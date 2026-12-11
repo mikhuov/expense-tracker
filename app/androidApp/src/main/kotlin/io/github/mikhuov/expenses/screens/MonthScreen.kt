@@ -25,6 +25,7 @@ import io.github.mikhuov.expenses.design.Fab
 import io.github.mikhuov.expenses.design.FilterChips
 import io.github.mikhuov.expenses.design.LedgerRow
 import io.github.mikhuov.expenses.design.MonthHeader
+import io.github.mikhuov.expenses.design.NoteText
 import io.github.mikhuov.expenses.design.PillButton
 import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ScreenColumn
@@ -82,6 +83,7 @@ private fun MonthBody(content: MonthContent, model: MonthModel, onOpenExpense: (
         return
     }
     SummaryCard(content.summary, isCompact = content.layout == MonthLayout.Calendar, model = model)
+    content.summary.notCounted?.let { NoteText(text = it) }
     SegmentedControl(
         options = listOf(t(TranslationKey.MonthList), t(TranslationKey.MonthCalendar)),
         selectedIndex = if (content.layout == MonthLayout.List) 0 else 1,

@@ -46,8 +46,9 @@ class SessionManager(private val authProvider: AuthProvider, scope: CoroutineSco
     suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<Unit> =
         authProvider.changePassword(currentPassword, newPassword)
 
-    suspend fun signOut() {
+    suspend fun signOut(clearLocalData: suspend () -> Unit = {}) {
         mutableState.value = SessionState.SignedOut
+        clearLocalData()
         authProvider.signOut()
     }
 

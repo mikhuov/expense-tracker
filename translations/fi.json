@@ -206,5 +206,21 @@
   "home.setupIncome": "Aseta kuukausitulosi",
   "home.setupRecurring": "Lisää kuukausimenot",
   "home.setupExpense": "Lisää ensimmäinen menosi",
-  "month.setIncome": "Aseta kuukausitulot"
+  "month.setIncome": "Aseta kuukausitulot",
+  "date.time": "klo {hour}.{minute}",
+  "date.dayTime": "{date} {time}",
+  "offline.banner": "Ei yhteyttä. Tiedot tallennettu {time}.",
+  "offline.bannerNoData": "Ei yhteyttä.",
+  "offline.notSynced": "Ei synkronoitu",
+  "offline.couldNotSave": "Ei tallentunut",
+  "offline.notCountedOne": "1 muutos ei ole vielä mukana summissa.",
+  "offline.notCountedMany": "{count} muutosta ei ole vielä mukana summissa.",
+  "settings.data": "Tiedot",
+  "settings.syncNow": "Synkronoi nyt",
+  "settings.synced": "Synkronoitu {time}",
+  "settings.waiting": "{count} odottaa",
+  "settings.syncedAndWaiting": "{synced} · {waiting}",
+  "signOutUnsynced.title": "Kirjaudutaanko ulos?",
+  "signOutUnsynced.bodyOne": "1 muutos ei ole vielä synkronoitu. Uloskirjautuminen poistaa sen.",
+  "signOutUnsynced.bodyMany": "{count} muutosta ei ole vielä synkronoitu. Uloskirjautuminen poistaa ne."
 }

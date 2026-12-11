@@ -443,14 +443,18 @@ fun LedgerRow(
     amount: String,
     modifier: Modifier = Modifier,
     detail: String? = null,
+    tag: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     LeaderLine(
         label = { RowLabel(text = label, style = TextStyles.Body) },
         amount = { BasicText(text = amount, style = TextStyles.Amount) },
         trail = {
-            if (detail != null) {
-                BasicText(text = detail, style = TextStyles.Small, modifier = Modifier.padding(start = Tokens.Space.Xs))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (detail != null) {
+                    BasicText(text = detail, style = TextStyles.Small, modifier = Modifier.padding(start = Tokens.Space.Xs))
+                }
+                if (tag != null) TagPill(text = tag)
             }
         },
         modifier = modifier.fillMaxWidth().tappable(onClick).padding(vertical = Tokens.Space.Xs),
@@ -824,12 +828,25 @@ fun MonthGrid(months: List<MonthOption>, onSelect: (String) -> Unit, modifier: M
     }
 }
 
-private fun Modifier.bottomLine(): Modifier = drawBehind {
+private fun Modifier.bottomLine(color: Color = Tokens.Colors.Line): Modifier = drawBehind {
     drawLine(
-        color = Tokens.Colors.Line,
+        color = color,
         start = Offset(0f, size.height),
         end = Offset(size.width, size.height),
         strokeWidth = Tokens.Border.Thin.toPx(),
+    )
+}
+
+@Composable
+fun OfflineBanner(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text = text,
+        style = TextStyles.Small.copy(color = Tokens.Colors.Ink),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Tokens.Colors.VioletLight)
+            .bottomLine(Tokens.Colors.Ink)
+            .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.Xs),
     )
 }
 

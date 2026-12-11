@@ -206,5 +206,21 @@
   "home.setupIncome": "Set your monthly income",
   "home.setupRecurring": "Add monthly expenses",
   "home.setupExpense": "Add your first expense",
-  "month.setIncome": "Set monthly income"
+  "month.setIncome": "Set monthly income",
+  "date.time": "{hour}:{minute}",
+  "date.dayTime": "{date}, {time}",
+  "offline.banner": "Offline. Showing data from {time}.",
+  "offline.bannerNoData": "Offline.",
+  "offline.notSynced": "Not synced",
+  "offline.couldNotSave": "Couldn't save",
+  "offline.notCountedOne": "1 change isn't in these totals yet.",
+  "offline.notCountedMany": "{count} changes aren't in these totals yet.",
+  "settings.data": "Data",
+  "settings.syncNow": "Sync now",
+  "settings.synced": "Synced {time}",
+  "settings.waiting": "{count} waiting",
+  "settings.syncedAndWaiting": "{synced} · {waiting}",
+  "signOutUnsynced.title": "Sign out?",
+  "signOutUnsynced.bodyOne": "1 change hasn't synced yet. Signing out deletes it.",
+  "signOutUnsynced.bodyMany": "{count} changes haven't synced yet. Signing out deletes them."
 }
