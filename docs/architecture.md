@@ -66,6 +66,28 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
   a refresh, supabase-kt deletes the stored session and `sessionEnded` signs
   the app out.
 
+## Database
+
+- The app reads tables through row-level security and writes only through
+  functions in `public`, which check everything themselves. Helpers live in
+  `private`, a schema the API does not expose.
+- Every request checks that the token's session still exists and the account
+  is not disabled, so a sign-out everywhere or a disabled account takes effect
+  at once, not when the token expires. To disable someone, run
+  `select private.disable_user('email')` in the SQL editor; `enable_user`
+  undoes it.
+- A refusal is HTTP 400 with a `code`; for `invalid`, `details` holds the
+  `{field, code, params}` list. Never display text.
+- Dates are the user's own: today comes from the time zone in their profile.
+  A month is named after the calendar month it ends in, so with start day 25,
+  25 November to 24 December is December.
+- Income is a set of sources, each with a usual amount from a month on and an
+  optional amount for one month. Changes apply from the current month, so
+  earlier months keep their numbers.
+- A recurring item keeps the date of its next copy. An hourly job makes the
+  copies that are due, months it missed included. The date moves past each
+  copy made, so a copy the user deleted is not made again.
+
 ## Translations
 
 - Lookup order: remote table, bundled current language, bundled default.
