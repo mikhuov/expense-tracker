@@ -19,7 +19,7 @@ begin
   elsif not exists (select 1 from public.expense_types t where t.id = expense_errors.type_id and t.user_id = owner_id) then
     errors := errors || private.field_error('type_id', 'not_found');
   end if;
-  -- The date is the one the user picked; only a day beyond the user's tomorrow cannot have happened yet.
+  -- One day of slack, since the user's date and the stored time zone can briefly disagree.
   if spent_on is null then
     errors := errors || private.field_error('spent_on', 'required');
   elsif spent_on > private.today_for(owner_id) + 1 then
@@ -32,7 +32,7 @@ begin
 end;
 $$;
 
--- The app makes the id, so an add it sends again after a lost answer stores nothing new.
+-- The app makes the id, so an add resent after a lost answer stores nothing new.
 create function public.add_expense(expense_id uuid, amount_cents bigint, type_id uuid, spent_on date, note text)
 returns void
 language plpgsql
@@ -85,7 +85,7 @@ begin
 end;
 $$;
 
--- Deleting succeeds when the expense is already gone, so a delete sent again after a lost answer is not an error.
+-- A delete resent after a lost answer is not an error.
 create function public.delete_expense(expense_id uuid)
 returns void
 language plpgsql

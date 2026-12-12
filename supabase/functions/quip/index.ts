@@ -33,7 +33,9 @@ Deno.serve(async (request) => {
 
   const body = await request.json().catch(() => null);
   const locale = toLocale(body?.locale);
-  const today = new Date().toISOString().slice(0, 10);
+  const settings = await userClient.rpc("get_settings");
+  if (settings.error) return refusal(500, "findings_unavailable");
+  const today = (settings.data as { today: string }).today;
 
   const readToday = () =>
     userClient.from("insights").select("id, text, source").eq("day", today).eq("locale", locale).maybeSingle();

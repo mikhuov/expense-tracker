@@ -29,6 +29,19 @@ Keep it as simple as possible. Build what was asked, nothing extra.
   refusals in the real shapes. No real rule is written there.
 - Money is integer cents. No global singletons; dependencies come from
   `AppGraph` and `SessionGraph`.
+- **Comments are a last resort.** Names and structure explain the code. Never
+  write a comment that explains, restates or narrates what the code does.
+  Comment only what the code cannot show: an outside constraint such as a
+  library quirk, a platform limit or a product decision. When in doubt, leave
+  it out.
+- **Tests are few and must be able to fail.** Write one only when it guards
+  something that can realistically break later: a rule about money,
+  permission or dates, a bug that already happened, or a contract with
+  another system (function and parameter names, the shape of an answer).
+  No tests that restate the implementation, test a fake, or could never fail
+  once the feature works. Agents may write and run any test locally while
+  developing; only the ones that meet this bar are committed, the rest stay
+  out of the repository.
 - Never commit secrets or `.env` files. Don't commit, push or create
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
@@ -124,6 +137,7 @@ Run from the repository root. The local stack needs a running Docker.
 | `npx supabase start` | Starts the local stack and prints its URL and keys |
 | `npx supabase migration new <name>` | Creates a migration file |
 | `npx supabase migration up` | Applies new migrations locally |
+| `npx supabase db reset` | Wipes the local database, applies every migration and loads `supabase/seed.sql`: `demo@example.com`, password `demo-pass-1`, with a made-up month |
 | `npx supabase test db` | Runs the database tests |
 | `npx supabase functions serve` | Runs the Edge Functions locally |
 | `npx deno test --allow-env supabase/functions` | Runs the Edge Function tests |

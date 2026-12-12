@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.library)
 }
 
@@ -50,6 +51,7 @@ kotlin {
                 api(libs.coroutines.core)
                 implementation(libs.supabase.auth)
                 implementation(libs.supabase.functions)
+                implementation(libs.supabase.postgrest)
             }
         }
         androidMain.dependencies {

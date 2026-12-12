@@ -1,4 +1,3 @@
--- The day of the calendar month the user's month starts on, e.g. the day their salary arrives.
 -- It stops at 28 so that every calendar month has the day.
 create function public.set_month_start_day(day integer)
 returns void

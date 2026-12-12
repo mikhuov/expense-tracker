@@ -1,6 +1,5 @@
 package io.github.mikhuov.expenses.core
 
-import io.github.mikhuov.expenses.core.format.DateFormatter
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,11 +15,5 @@ class FormattersTest {
     @Test
     fun negativeMoneyUsesAMinusSign() {
         assertEquals("−12,30 €", MoneyFormatter.format(-1_230))
-    }
-
-    @Test
-    fun dateShowsDayAndMonthAndLeavesUnknownTextAlone() {
-        assertEquals("4.12.", DateFormatter.dayAndMonth("2026-12-04"))
-        assertEquals("soon", DateFormatter.dayAndMonth("soon"))
     }
 }

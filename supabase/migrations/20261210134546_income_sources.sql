@@ -1,4 +1,3 @@
--- Income is a set of sources. Each has a usual amount that holds from a month on, and any month can have its own amount.
 -- Changes take effect from the user's current month, so earlier months keep the income they had.
 create table public.income_sources (
   id uuid primary key default gen_random_uuid(),
@@ -127,7 +126,6 @@ as $$
   end;
 $$;
 
--- Locks and returns the caller's source while it still counts, or refuses not_found.
 create function private.own_source(owner_id uuid, source_id uuid)
 returns public.income_sources
 language plpgsql
@@ -191,7 +189,6 @@ begin
 end;
 $$;
 
--- A deleted source stops counting from the current month and still counts in the months before.
 create function public.delete_income_source(source_id uuid)
 returns void
 language plpgsql

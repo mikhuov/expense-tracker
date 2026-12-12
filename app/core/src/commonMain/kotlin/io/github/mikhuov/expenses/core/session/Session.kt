@@ -17,7 +17,6 @@ sealed interface SessionState {
 data class AuthUser(val id: String, val email: String)
 
 interface AuthProvider {
-    /** Fires when the backend ends the session, e.g. a refused refresh. */
     val sessionEnded: Flow<Unit>
     suspend fun restore(): AuthUser?
     suspend fun signIn(email: String, password: String): ApiResult<AuthUser>

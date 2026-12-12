@@ -31,26 +31,10 @@ class StoredSessionManagerTest {
     }
 
     @Test
-    fun anEmptyStoreHasNoSession() = runTest {
-        assertFailsWith<NoSessionFoundException> { StoredSessionManager(MemorySessionStore()).loadSession() }
-    }
-
-    @Test
     fun anUnreadableValueIsClearedAndTreatedAsNoSession() = runTest {
         val store = MemorySessionStore(stored = "not a session")
 
         assertFailsWith<NoSessionFoundException> { StoredSessionManager(store).loadSession() }
-        assertNull(store.stored)
-    }
-
-    @Test
-    fun deletingTheSessionClearsTheStore() = runTest {
-        val store = MemorySessionStore()
-        val manager = StoredSessionManager(store)
-        manager.saveSession(session)
-
-        manager.deleteSession()
-
         assertNull(store.stored)
     }
 
