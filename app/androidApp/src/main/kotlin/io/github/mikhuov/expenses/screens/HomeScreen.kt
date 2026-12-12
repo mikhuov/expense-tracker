@@ -31,13 +31,13 @@ import io.github.mikhuov.expenses.features.home.HomeModel
 import io.github.mikhuov.expenses.t
 
 @Composable
-fun HomeScreen(model: HomeModel, onAddExpense: () -> Unit) {
+fun HomeScreen(model: HomeModel, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit) {
     val state by model.state.collectAsState()
     val content = state.content
 
     ScreenColumn {
         when {
-            content != null -> HomeBody(content, onAddExpense)
+            content != null -> HomeBody(content, onAddExpense, onOpenExpense)
             state.failed -> {
                 ErrorNote(text = t(TranslationKey.ErrorUnavailable))
                 PillButton(label = t(TranslationKey.CommonRetry), onClick = model::refresh)
@@ -48,7 +48,7 @@ fun HomeScreen(model: HomeModel, onAddExpense: () -> Unit) {
 }
 
 @Composable
-private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit) {
+private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit) {
     val eyebrowKey = if (content.overspent) TranslationKey.HomeOverspentEyebrow else TranslationKey.HomeEyebrow
     val leftColor = if (content.overspent) Tokens.Colors.Danger else Tokens.Colors.Ink
 
@@ -85,15 +85,18 @@ private fun HomeBody(content: HomeContent, onAddExpense: () -> Unit) {
         }
     }
     EntrySection(title = t(TranslationKey.HomeComingUp), entries = content.upcoming)
-    EntrySection(title = t(TranslationKey.HomeLatest), entries = content.latest)
+    EntrySection(title = t(TranslationKey.HomeLatest), entries = content.latest, onOpen = onOpenExpense)
     MascotClearance()
 }
 
 @Composable
-private fun EntrySection(title: String, entries: List<EntryRow>) {
+private fun EntrySection(title: String, entries: List<EntryRow>, onOpen: ((String) -> Unit)? = null) {
     if (entries.isEmpty()) return
     Section(title = title) {
-        entries.forEach { entry -> LedgerRow(label = entry.name, amount = entry.amount, detail = entry.date) }
+        entries.forEach { entry ->
+            val open = onOpen?.let { { it(entry.id) } }
+            LedgerRow(label = entry.name, amount = entry.amount, detail = entry.date, onClick = open)
+        }
     }
 }
 

@@ -67,6 +67,10 @@ object Tokens {
         val Mascot = 88.dp
         val Bubble = 230.dp
         val BubbleTail = 12.dp
+        val IconButton = 34.dp
+        val CalendarCell = 42.dp
+        val CalendarMark = 22.dp
+        val Dot = 9.dp
     }
     object Motion {
         const val DurationMs = 180
@@ -125,5 +129,29 @@ object TextStyles {
         fontSize = 11.sp,
         letterSpacing = (0.1).em,
         color = Tokens.Colors.Muted,
+    )
+    val AmountLarge = TextStyle(
+        fontFamily = Fonts.SansBlack,
+        fontSize = 46.sp,
+        letterSpacing = (-0.06).em,
+        color = Tokens.Colors.Ink,
+    )
+    val AmountCurrency = TextStyle(
+        fontFamily = Fonts.SansBold,
+        fontSize = 22.sp,
+        letterSpacing = (-0.03).em,
+        color = Tokens.Colors.Ink,
+    )
+    val Label = TextStyle(
+        fontFamily = Fonts.SansBold,
+        fontSize = 13.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Ink,
+    )
+    val FieldError = TextStyle(
+        fontFamily = Fonts.SansBold,
+        fontSize = 13.sp,
+        letterSpacing = (0).em,
+        color = Tokens.Colors.Danger,
     )
 }

@@ -45,11 +45,10 @@ private fun AppLocale.labelKey(): TranslationKey = when (this) {
 }
 
 @Composable
-fun PlaceholderScreen(titleKey: TranslationKey, onBack: (() -> Unit)? = null, onClose: (() -> Unit)? = null) {
+fun PlaceholderScreen(titleKey: TranslationKey, onBack: (() -> Unit)? = null) {
     ScreenColumn {
         if (onBack != null) BackButton(label = t(TranslationKey.CommonBack), onClick = onBack)
         DisplayText(text = t(titleKey))
         Eyebrow(text = t(TranslationKey.CommonNotBuiltYet))
-        if (onClose != null) PillButton(label = t(TranslationKey.CommonClose), onClick = onClose)
     }
 }

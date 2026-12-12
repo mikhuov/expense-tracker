@@ -5,9 +5,14 @@ import io.github.mikhuov.expenses.core.settings.SettingsApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 internal fun deviceTimeZone(): String = TimeZone.currentSystemDefault().id
+
+internal fun deviceToday(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 
 internal suspend fun keepCurrent(
     settingsApi: SettingsApi,

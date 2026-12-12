@@ -45,7 +45,8 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 ## Routing
 
 - A route is a value in the sealed `Route` hierarchy. `Navigator` holds one
-  stack per tab and at most one sheet.
+  stack per tab, at most one sheet and at most one dialog above everything.
+  The tab dock shows only at a tab's root.
 - Each platform has one registry that switches over every route. The switch
   is exhaustive, so a new route fails the build until both platforms handle
   it.
@@ -118,7 +119,7 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 - `MascotModel` decides when the face shows, which quip it says and emits the
   frame to draw about thirty times a second. Both platforms only draw that
   frame, so timing and motion cannot differ between them.
-- It runs only while Home is the visible screen with no sheet open.
+- It runs only while Home is the visible screen with no sheet or dialog open.
 - Quips come from `InsightsApi`. The fake hands out seeded lines in turn. The
   Supabase version calls the `quip` Edge Function, which returns one quip per
   user, day and language.

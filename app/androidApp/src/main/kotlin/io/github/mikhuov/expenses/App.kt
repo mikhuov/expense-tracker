@@ -28,6 +28,7 @@ import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
 import io.github.mikhuov.expenses.core.routing.MainTab
 import io.github.mikhuov.expenses.core.routing.NavigationDirection
 import io.github.mikhuov.expenses.core.routing.Route
+import io.github.mikhuov.expenses.design.DialogHost
 import io.github.mikhuov.expenses.design.DockItem
 import io.github.mikhuov.expenses.design.MascotOverlay
 import io.github.mikhuov.expenses.design.SheetHost
@@ -37,6 +38,9 @@ import io.github.mikhuov.expenses.features.app.AppGraph
 import io.github.mikhuov.expenses.features.app.RootState
 import io.github.mikhuov.expenses.features.app.SessionGraph
 import io.github.mikhuov.expenses.screens.BootScreen
+import io.github.mikhuov.expenses.screens.DeleteExpenseDialog
+import io.github.mikhuov.expenses.screens.ExpenseDateSheet
+import io.github.mikhuov.expenses.screens.ExpenseFormScreen
 import io.github.mikhuov.expenses.screens.HomeScreen
 import io.github.mikhuov.expenses.screens.PlaceholderScreen
 import io.github.mikhuov.expenses.screens.SettingsScreen
@@ -98,14 +102,16 @@ private fun MainShell(graph: SessionGraph) {
             ) { route ->
                 RouteContent(route, graph)
             }
-            TabDock(
-                items = MainTab.entries.map { tab ->
-                    DockItem(label = t(tab.labelKey()), selected = tab == navigation.tab, onClick = { navigator.selectTab(tab) })
-                },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
-            )
+            if (navigation.isAtTabRoot) {
+                TabDock(
+                    items = MainTab.entries.map { tab ->
+                        DockItem(label = t(tab.labelKey()), selected = tab == navigation.tab, onClick = { navigator.selectTab(tab) })
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = Tokens.Space.L, vertical = Tokens.Space.M),
+                )
+            }
         }
         SafeArea {
             MascotHost(
@@ -116,6 +122,9 @@ private fun MainShell(graph: SessionGraph) {
             )
         }
         SheetHost(sheet = navigation.sheet, onDismiss = navigator::dismissSheet) { route ->
+            RouteContent(route, graph)
+        }
+        DialogHost(dialog = navigation.dialog, onDismiss = navigator::dismissDialog) { route ->
             RouteContent(route, graph)
         }
     }
@@ -143,13 +152,16 @@ private fun SafeArea(content: @Composable BoxScope.() -> Unit) {
 @Composable
 private fun RouteContent(route: Route, graph: SessionGraph) {
     val navigator = graph.navigator
+    val forms = graph.expenseForms
     when (route) {
-        Route.Home -> HomeScreen(graph.home, onAddExpense = { navigator.present(Route.ExpenseNew) })
+        Route.Home -> HomeScreen(graph.home, onAddExpense = forms::openNew, onOpenExpense = forms::openExisting)
         Route.Month -> PlaceholderScreen(TranslationKey.MonthTitle)
         Route.Recurring -> PlaceholderScreen(TranslationKey.RecurringTitle)
         Route.Settings -> SettingsScreen(graph.settings, onOpenTypes = { navigator.push(Route.Types) })
         Route.Types -> PlaceholderScreen(TranslationKey.TypesTitle, onBack = { navigator.back() })
-        Route.ExpenseNew -> PlaceholderScreen(TranslationKey.ExpenseNewTitle, onClose = navigator::dismissSheet)
+        is Route.ExpenseForm -> forms.model(route.expenseId)?.let { ExpenseFormScreen(it, onBack = { navigator.back() }) }
+        is Route.ExpenseDate -> forms.model(route.expenseId)?.let { ExpenseDateSheet(it) }
+        is Route.DeleteExpense -> forms.model(route.expenseId)?.let { DeleteExpenseDialog(it) }
     }
 }
 
