@@ -59,6 +59,12 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
 - `SessionManager` owns `Booting → SignedOut | SignedIn(userId, locked)`.
 - Restoring a remembered user only applies while still booting, so a slow
   restore cannot overwrite a sign-in that finished first.
+- The Supabase session lives in a `SessionStore`: the Keychain on iOS
+  (this device only, after first unlock), an AES-GCM key in the Android
+  Keystore on Android. Nothing else stores tokens.
+- Starting offline keeps the stored user signed in. When the backend refuses
+  a refresh, supabase-kt deletes the stored session and `sessionEnded` signs
+  the app out.
 
 ## Translations
 

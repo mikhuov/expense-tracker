@@ -3,12 +3,16 @@ package io.github.mikhuov.expenses.core.session
 import io.github.mikhuov.expenses.core.api.ApiResult
 import io.github.mikhuov.expenses.core.api.ErrorCodes
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 
 class FakeAuthProvider(
     private val delayMs: Long = DEFAULT_DELAY_MS,
     rememberedEmail: String? = null,
 ) : AuthProvider {
     private var user: AuthUser? = rememberedEmail?.let(::userFor)
+
+    override val sessionEnded: Flow<Unit> = emptyFlow()
 
     override suspend fun restore(): AuthUser? {
         delay(delayMs)
