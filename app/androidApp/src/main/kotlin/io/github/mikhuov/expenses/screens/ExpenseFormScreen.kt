@@ -58,6 +58,7 @@ private fun ExpenseFields(state: ExpenseFormState, model: ExpenseFormModel) {
         onValueChange = model::onAmountChange,
         placeholder = t(TranslationKey.ExpenseFormAmountPlaceholder),
         error = state.amountError,
+        focusOnOpen = state.focusAmount,
     )
     TypeChips(
         label = t(TranslationKey.ExpenseFormType),

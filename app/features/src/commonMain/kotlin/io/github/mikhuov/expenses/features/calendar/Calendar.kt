@@ -1,4 +1,4 @@
-package io.github.mikhuov.expenses.features.expense
+package io.github.mikhuov.expenses.features.calendar
 
 import io.github.mikhuov.expenses.core.format.DateText
 import io.github.mikhuov.expenses.core.i18n.Strings
@@ -10,7 +10,15 @@ import kotlinx.datetime.plus
 
 private const val DAYS_IN_WEEK = 7
 
-data class CalendarDay(val date: String, val label: String, val isSelected: Boolean, val isToday: Boolean)
+data class CalendarDay(
+    val date: String,
+    val label: String,
+    val isSelected: Boolean,
+    val isToday: Boolean,
+    val amount: String? = null,
+    val isAmountDue: Boolean = false,
+    val isOutside: Boolean = false,
+)
 
 data class CalendarCell(val day: CalendarDay?)
 
@@ -31,4 +39,13 @@ internal fun calendar(shownMonth: LocalDate, selected: LocalDate, today: LocalDa
         weekdays = DateText.weekdays(strings),
         weeks = weeks,
     )
+}
+
+internal fun wholeWeeks(firstDay: LocalDate, lastDay: LocalDate): List<List<LocalDate>> {
+    val monday = firstDay.minus(firstDay.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+    val sunday = lastDay.plus(DAYS_IN_WEEK - lastDay.dayOfWeek.isoDayNumber, DateTimeUnit.DAY)
+    return generateSequence(monday) { it.plus(1, DateTimeUnit.DAY) }
+        .takeWhile { it <= sunday }
+        .chunked(DAYS_IN_WEEK)
+        .toList()
 }

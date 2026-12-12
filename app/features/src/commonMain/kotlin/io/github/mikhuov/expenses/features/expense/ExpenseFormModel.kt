@@ -1,5 +1,8 @@
 package io.github.mikhuov.expenses.features.expense
 
+import io.github.mikhuov.expenses.features.calendar.CalendarState
+import io.github.mikhuov.expenses.features.calendar.calendar
+import io.github.mikhuov.expenses.features.calendar.firstDayOfMonth
 import io.github.mikhuov.expenses.core.api.ApiResult
 import io.github.mikhuov.expenses.core.api.FieldError
 import io.github.mikhuov.expenses.core.api.errorMessageKey
@@ -37,7 +40,6 @@ private const val DATE_FIELD = "spent_on"
 private const val NOTE_FIELD = "note"
 private val FORM_FIELDS = setOf(AMOUNT_FIELD, TYPE_FIELD, DATE_FIELD, NOTE_FIELD)
 private const val NOT_FOUND = "not_found"
-private const val UNFINISHED_AMOUNT_ENDINGS = " ,.+"
 
 enum class FormPhase { Loading, Ready, Unavailable, LoadFailed }
 
@@ -48,6 +50,7 @@ data class ExpenseFormState(
     val title: String = "",
     val amount: String = "",
     val amountError: String? = null,
+    val focusAmount: Boolean = false,
     val types: List<TypeChip> = emptyList(),
     val typeError: String? = null,
     val date: String = "",
@@ -173,6 +176,7 @@ class ExpenseFormModel internal constructor(
             title = strings.text(if (isNew) TranslationKey.ExpenseFormNewTitle else TranslationKey.ExpenseFormEditTitle),
             amount = draft.amountText,
             amountError = unreadableAmountError(draft.amountText, strings) ?: errorFor(AMOUNT_FIELD),
+            focusAmount = isNew,
             types = draft.types.map { it.toChip(strings, draft.typeId) },
             typeError = errorFor(TYPE_FIELD),
             date = dateLabel(draft.spentOn, strings),
@@ -240,11 +244,8 @@ private fun List<FieldError>.without(field: String): List<FieldError> = filterNo
 
 private fun Strings.describe(error: FieldError): String = text(fieldErrorKey(error), fieldErrorParams(error))
 
-private fun unreadableAmountError(text: String, strings: Strings): String? {
-    val typed = text.trimEnd { it in UNFINISHED_AMOUNT_ENDINGS }
-    if (typed.isBlank() || AmountInput.toCents(typed) != null) return null
-    return strings.text(TranslationKey.ErrorFieldNotAnAmount)
-}
+private fun unreadableAmountError(text: String, strings: Strings): String? =
+    strings.text(TranslationKey.ErrorFieldNotAnAmount).takeIf { AmountInput.isUnreadable(text) }
 
 private fun ExpenseType.toChip(strings: Strings, selectedId: String?) = TypeChip(
     id = typeId,

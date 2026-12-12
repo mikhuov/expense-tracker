@@ -9,6 +9,7 @@ sealed interface Route {
     data class ExpenseForm(val expenseId: String, val isNew: Boolean) : Route
     data class ExpenseDate(val expenseId: String) : Route
     data class DeleteExpense(val expenseId: String) : Route
+    data class MonthIncome(val month: String, val sourceId: String) : Route
 }
 
 enum class MainTab(val root: Route) {

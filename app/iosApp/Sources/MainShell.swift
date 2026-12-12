@@ -34,7 +34,7 @@ struct MainShell: View {
             .transition(.opacity)
             .animation(.easeOut(duration: Tokens.Motion.durationMs / 1000), value: navigation.tab)
             .tint(Tokens.Colors.ink)
-            .safeAreaInset(edge: .bottom) {
+            .overlay(alignment: .bottom) {
                 if navigation.isAtTabRoot {
                     TabDock(items: dockItems(navigation))
                         .padding(.horizontal, Tokens.Space.l)
@@ -131,10 +131,15 @@ struct RouteView: View {
                 HomeScreen(
                     model: graph.home,
                     onAddExpense: { forms.openNew() },
-                    onOpenExpense: { forms.openExisting(expenseId: $0) }
+                    onOpenExpense: { forms.openExisting(expenseId: $0) },
+                    onOpenType: { graph.month.showType(typeId: $0) }
                 )
             case .month:
-                PlaceholderScreen(titleKey: .monthTitle)
+                MonthScreen(
+                    model: graph.month,
+                    onAddExpense: { forms.openNew() },
+                    onOpenExpense: { forms.openExisting(expenseId: $0) }
+                )
             case .recurring:
                 PlaceholderScreen(titleKey: .recurringTitle)
             case .settings:
@@ -152,6 +157,10 @@ struct RouteView: View {
             case .deleteExpense(let dialog):
                 if let model = forms.model(expenseId: dialog.expenseId) {
                     DeleteExpenseDialog(model: model)
+                }
+            case .monthIncome(let sheet):
+                if let model = graph.month.incomeEditor(sourceId: sheet.sourceId) {
+                    MonthIncomeSheet(model: model)
                 }
             }
         }

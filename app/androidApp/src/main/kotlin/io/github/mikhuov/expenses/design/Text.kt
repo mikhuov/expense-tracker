@@ -24,3 +24,8 @@ fun TitleText(text: String, modifier: Modifier = Modifier) {
 fun BodyText(text: String, modifier: Modifier = Modifier) {
     BasicText(text = text, modifier = modifier, style = TextStyles.Body)
 }
+
+@Composable
+fun NoteText(text: String, modifier: Modifier = Modifier) {
+    BasicText(text = text, modifier = modifier, style = TextStyles.Small)
+}
