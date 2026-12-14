@@ -19,6 +19,8 @@ import io.github.mikhuov.expenses.core.session.SessionManager
 import io.github.mikhuov.expenses.core.settings.SettingsApi
 import io.github.mikhuov.expenses.core.settings.UserSettings
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.app.deviceToday
 import io.github.mikhuov.expenses.features.forms.DayOption
 import io.github.mikhuov.expenses.features.forms.Submission
@@ -45,7 +47,6 @@ data class SettingsState(
     val languages: List<LanguageOption> = emptyList(),
     val income: String = "",
     val monthStart: String = "",
-    val typeCount: String = "",
     val startDays: List<DayOption> = emptyList(),
     val startDayError: String? = null,
     val sync: String? = null,
@@ -79,6 +80,7 @@ class SettingsModel internal constructor(
     private val offline: Offline,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     private val scope: CoroutineScope,
     private val appScope: CoroutineScope,
 ) {
@@ -124,6 +126,7 @@ class SettingsModel internal constructor(
 
     fun setLocale(locale: AppLocale) {
         translator.setLocale(locale)
+        haptics.play(Haptic.Success)
         navigator.dismissSheet(Route.Language)
     }
 
@@ -139,6 +142,7 @@ class SettingsModel internal constructor(
             val result = settingsApi.setMonthStartDay(day)
             loaded.update { it.copy(startDay = it.startDay.after(result)) }
             if (result !is ApiResult.Success) return@launch
+            haptics.play(Haptic.Success)
             changes.announce()
             navigator.dismissSheet(Route.MonthStartDay)
         }
@@ -146,7 +150,7 @@ class SettingsModel internal constructor(
 
     fun openChangePassword() {
         if (navigator.state.value.current == Route.ChangePassword) return
-        passwordForm = ChangePasswordModel(session, translator.strings, scope)
+        passwordForm = ChangePasswordModel(session, haptics, translator.strings, scope)
         navigator.push(Route.ChangePassword)
     }
 
@@ -154,7 +158,7 @@ class SettingsModel internal constructor(
 
     fun openImport() {
         if (navigator.state.value.current == Route.ImportCsv) return
-        importForm = ImportModel(importApi, changes, translator.strings, scope)
+        importForm = ImportModel(importApi, changes, haptics, translator.strings, scope)
         navigator.push(Route.ImportCsv)
     }
 
@@ -214,6 +218,7 @@ class SettingsModel internal constructor(
     }
 
     private fun signOutAndForget() {
+        haptics.play(Haptic.Impact)
         appScope.launch { session.signOut(clearLocalData = offline::forget) }
     }
 
@@ -235,7 +240,6 @@ private fun settingsState(
         languages = AppLocale.entries.map { LanguageOption(it, strings.text(it.labelKey()), it == strings.locale) },
         income = settings?.let { MoneyFormatter.format(it.usualIncomeCents) }.orEmpty(),
         monthStart = settings?.let { DateText.ordinalDay(it.monthStartDay, strings) }.orEmpty(),
-        typeCount = settings?.typeCount?.toString().orEmpty(),
         startDays = dayOptions(LAST_START_DAY, settings?.monthStartDay),
         startDayError = loaded.startDay.errorFor(START_DAY_FIELD, strings) ?: loaded.startDay.otherError(setOf(START_DAY_FIELD), strings),
         sync = syncText(connection, pending.count { it.isWaiting }, strings),

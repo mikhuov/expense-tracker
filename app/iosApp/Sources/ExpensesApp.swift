@@ -24,6 +24,7 @@ struct ExpensesApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(appGraph: appGraph)
+                .playsHaptics(appGraph.haptics)
         }
     }
 }

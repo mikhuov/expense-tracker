@@ -12,6 +12,7 @@ import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.forms.newFormId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -46,6 +47,7 @@ class RecurringModel internal constructor(
     private val typesApi: TypesApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     private val strings: StateFlow<Strings>,
     private val clock: () -> LocalDate,
     private val scope: CoroutineScope,
@@ -96,6 +98,7 @@ class RecurringModel internal constructor(
             typesApi = typesApi,
             navigator = navigator,
             changes = changes,
+            haptics = haptics,
             strings = strings,
             clock = clock,
             scope = scope,

@@ -8,19 +8,25 @@ import io.github.mikhuov.expenses.core.expenses.ExpensesApi
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.i18n.Translator
+import io.github.mikhuov.expenses.core.income.FakeIncomeApi
+import io.github.mikhuov.expenses.core.month.FakeMonthApi
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.ExpenseType
 import io.github.mikhuov.expenses.core.types.TypeInput
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.expense.ExpenseFormModel
 import io.github.mikhuov.expenses.features.expense.ExpenseForms
+import io.github.mikhuov.expenses.features.month.MonthModel
+import io.github.mikhuov.expenses.features.types.TypesModel
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -73,10 +79,16 @@ private class HeldExpenses : ExpensesApi {
 private class OpenForms(private val test: TestScope, expenses: ExpensesApi, today: () -> LocalDate = { LocalDate(2026, 12, 3) }) {
     val navigator = Navigator()
     val changes = Changes()
-    val forms = ExpenseForms(expenses, OneType(), navigator, changes, Translator(AppLocale.En).strings, today, { null }, test.backgroundScope)
+    val strings = Translator(AppLocale.En).strings
+    private val types = TypesModel(OneType(), navigator, changes, Haptics(), strings, test.backgroundScope)
+    val forms = ExpenseForms(expenses, OneType(), navigator, changes, Haptics(), types, strings, today, { null }, test.backgroundScope)
 
     fun openNew(): ExpenseFormModel {
         forms.openNew()
+        return shown()
+    }
+
+    fun shown(): ExpenseFormModel {
         test.runCurrent()
         val route = navigator.state.value.current as Route.ExpenseForm
         val form = checkNotNull(forms.model(route.expenseId))
@@ -107,6 +119,27 @@ class ExpenseFormTest {
         runCurrent()
 
         assertEquals("2026-12-03", expenses.added.single().spentOn)
+    }
+
+    @Test
+    fun anExpenseAddedFromTheCalendarIsSavedOnTheDayPickedThere() = runTest {
+        val expenses = AnsweringExpenses(ApiResult.Success(Unit))
+        val open = OpenForms(this, expenses)
+        val month = MonthModel(
+            FakeMonthApi(delayMs = 0), FakeIncomeApi(), open.navigator, open.changes, Haptics(), open.strings,
+            MutableStateFlow(emptyList()), { LocalDate(2026, 12, 3) }, open.forms::openNew, backgroundScope,
+        )
+        runCurrent()
+
+        month.showCalendar()
+        month.selectDay("2026-11-30")
+        month.addExpense()
+        val form = open.shown()
+        form.fillIn("12,50")
+        form.save()
+        runCurrent()
+
+        assertEquals("2026-11-30", expenses.added.single().spentOn)
     }
 
     @Test

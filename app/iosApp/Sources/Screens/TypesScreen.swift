@@ -11,17 +11,20 @@ struct TypesScreen: View {
             ScreenColumn {
                 BackButton(label: localizer.t(.commonBack), action: onBack)
                 DisplayText(localizer.t(.typesTitle))
+                NoteText(localizer.t(.typesNote))
                 if !state.rows.isEmpty {
-                    ForEach(state.rows, id: \.typeId) { row in
-                        ListRow(
-                            label: row.name,
-                            value: row.count,
-                            colour: row.colour,
-                            tag: row.isBuiltin ? localizer.t(.typesBuiltIn) : nil,
-                            onClick: row.isBuiltin ? nil : { model.open(typeId: row.typeId) }
-                        )
+                    PillButton(label: localizer.t(.typesAdd), variant: .accent, fullWidth: true, action: { model.openNew() })
+                        .padding(.trailing, Tokens.Shadow.small)
+                    VStack(spacing: 0) {
+                        ForEach(state.rows, id: \.typeId) { row in
+                            TypeRow(
+                                name: row.name,
+                                detail: row.detail,
+                                colour: row.colour,
+                                onClick: row.isBuiltin ? nil : { model.open(typeId: row.typeId) }
+                            )
+                        }
                     }
-                    PillButton(label: localizer.t(.typesAdd), action: { model.openNew() })
                 } else if state.failed {
                     ErrorNote(localizer.t(.errorUnavailable))
                     PillButton(label: localizer.t(.commonRetry), action: { model.refresh() })

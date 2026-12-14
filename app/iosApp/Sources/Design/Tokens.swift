@@ -45,6 +45,7 @@ enum Tokens {
     enum Border {
         static let thin: CGFloat = 1
         static let regular: CGFloat = 2
+        static let bold: CGFloat = 2.5
     }
     enum Shadow {
         static let small: CGFloat = 4
@@ -59,8 +60,9 @@ enum Tokens {
         static let bubble: CGFloat = 230
         static let bubbleTail: CGFloat = 12
         static let iconButton: CGFloat = 34
-        static let calendarCell: CGFloat = 42
-        static let calendarMark: CGFloat = 22
+        static let calendarCell: CGFloat = 56
+        static let stepButton: CGFloat = 44
+        static let chevron: CGFloat = 12
         static let swatch: CGFloat = 30
         static let stepMark: CGFloat = 22
         static let dot: CGFloat = 9
@@ -93,7 +95,7 @@ enum TextStyles {
     static let label = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.ink)
     static let fieldError = TextStyle(fontName: "LibreFranklin-Bold", size: 13, tracking: 0.000, color: Tokens.Colors.danger)
     static let tag = TextStyle(fontName: "JetBrainsMono-Regular", size: 9.5, tracking: 0.760, color: Tokens.Colors.ink)
-    static let calendarAmount = TextStyle(fontName: "JetBrainsMono-Regular", size: 9, tracking: 0.000, color: Tokens.Colors.ink)
+    static let calendarAmount = TextStyle(fontName: "JetBrainsMono-Regular", size: 10, tracking: 0.000, color: Tokens.Colors.ink)
     static let totalLabel = TextStyle(fontName: "LibreFranklin-Black", size: 15, tracking: 0.000, color: Tokens.Colors.ink)
     static let amountTotal = TextStyle(fontName: "JetBrainsMono-Regular", size: 18, tracking: 0.000, color: Tokens.Colors.ink)
 }

@@ -11,6 +11,7 @@ import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
 import io.github.mikhuov.expenses.design.AmountField
 import io.github.mikhuov.expenses.design.AppTextField
 import io.github.mikhuov.expenses.design.ErrorNote
+import io.github.mikhuov.expenses.design.NoteText
 import io.github.mikhuov.expenses.design.PillButton
 import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ScreenColumn
@@ -40,6 +41,7 @@ fun IncomeSourceFormSheet(model: IncomeSourceFormModel) {
             placeholder = t(TranslationKey.ExpenseFormAmountPlaceholder),
             error = state.amountError,
         )
+        NoteText(text = t(TranslationKey.IncomeSourceAmountNote))
         val error = state.error
         if (error != null) ErrorNote(text = error)
         PillButton(

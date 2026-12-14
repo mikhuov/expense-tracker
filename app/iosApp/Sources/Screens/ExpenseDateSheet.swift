@@ -12,6 +12,8 @@ struct ExpenseDateSheet: View {
                     Eyebrow(localizer.t(.expenseDateTitle))
                     MonthHeader(
                         title: calendar.title,
+                        previousLabel: localizer.t(.commonPrevious),
+                        nextLabel: localizer.t(.commonNext),
                         onPrevious: { model.showPreviousMonth() },
                         onNext: { model.showNextMonth() }
                     )

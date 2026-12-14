@@ -3,7 +3,6 @@ import SwiftUI
 
 struct MonthScreen: View {
     let model: MonthModel
-    let onAddExpense: () -> Void
     let onOpenExpense: (String) -> Void
     let onSetIncome: () -> Void
     @Environment(Localizer.self) private var localizer
@@ -16,6 +15,8 @@ struct MonthScreen: View {
                         MonthHeader(
                             title: title,
                             caption: state.content?.range,
+                            previousLabel: localizer.t(.commonPrevious),
+                            nextLabel: localizer.t(.commonNext),
                             onPrevious: { model.showPreviousMonth() },
                             onNext: { model.showNextMonth() }
                         )
@@ -30,7 +31,7 @@ struct MonthScreen: View {
                     }
                     Spacer().frame(height: Tokens.Size.control)
                 }
-                Fab(label: localizer.t(.monthAddExpense), action: onAddExpense)
+                Fab(label: localizer.t(.monthAddExpense), action: { model.addExpense() })
             }
         }
     }
@@ -54,7 +55,7 @@ private struct MonthBody: View {
             }
             .padding(.trailing, Tokens.Shadow.regular)
         } else {
-            SummaryCard(summary: content.summary, isCompact: content.layout == .calendar, model: model)
+            SummaryCard(summary: content.summary, model: model)
             if let notCounted = content.summary.notCounted {
                 NoteText(notCounted)
             }
@@ -85,41 +86,36 @@ private struct MonthBody: View {
 
 private struct SummaryCard: View {
     let summary: MonthSummary
-    let isCompact: Bool
     let model: MonthModel
     @Environment(Localizer.self) private var localizer
 
     var body: some View {
         let leftLabel = localizer.t(summary.isOverspent ? .monthOverspent : .monthLeft)
         AppCard(background: summary.isOverspent ? Tokens.Colors.dangerLight : Tokens.Colors.orangeLight) {
-            if isCompact {
-                TotalRow(label: leftLabel, amount: summary.left, isNegative: summary.isOverspent, hasRule: false)
-            } else {
-                ExpandableLedgerRow(
-                    label: localizer.t(.monthIncome),
-                    amount: summary.income,
-                    isOpen: summary.isIncomeOpen,
-                    onToggle: { model.toggleIncome() }
-                )
-                if summary.isIncomeOpen {
-                    ForEach(summary.incomeLines, id: \.sourceId) { line in
-                        BreakdownRow(label: line.name, amount: line.amount, onClick: { model.openIncome(sourceId: line.sourceId) })
-                    }
+            ExpandableLedgerRow(
+                label: localizer.t(.monthIncome),
+                amount: summary.income,
+                isOpen: summary.isIncomeOpen,
+                onToggle: { model.toggleIncome() }
+            )
+            if summary.isIncomeOpen {
+                ForEach(summary.incomeLines, id: \.sourceId) { line in
+                    BreakdownRow(label: line.name, amount: line.amount, onClick: { model.openIncome(sourceId: line.sourceId) })
                 }
-                ExpandableLedgerRow(
-                    label: localizer.t(.monthRecurring),
-                    amount: summary.recurring,
-                    isOpen: summary.isRecurringOpen,
-                    onToggle: { model.toggleRecurring() }
-                )
-                if summary.isRecurringOpen {
-                    ForEach(Array(summary.recurringLines.enumerated()), id: \.offset) { _, line in
-                        BreakdownRow(label: line.name, amount: line.amount, detail: line.detail, isDue: line.isDue)
-                    }
-                }
-                LedgerRow(label: localizer.t(.monthOther), amount: summary.other)
-                TotalRow(label: leftLabel, amount: summary.left, isNegative: summary.isOverspent)
             }
+            ExpandableLedgerRow(
+                label: localizer.t(.monthRecurring),
+                amount: summary.recurring,
+                isOpen: summary.isRecurringOpen,
+                onToggle: { model.toggleRecurring() }
+            )
+            if summary.isRecurringOpen {
+                ForEach(Array(summary.recurringLines.enumerated()), id: \.offset) { _, line in
+                    BreakdownRow(label: line.name, amount: line.amount, detail: line.detail, isDue: line.isDue)
+                }
+            }
+            LedgerRow(label: localizer.t(.monthOther), amount: summary.other)
+            TotalRow(label: leftLabel, amount: summary.left, isNegative: summary.isOverspent)
         }
         .padding(.trailing, Tokens.Shadow.regular)
     }

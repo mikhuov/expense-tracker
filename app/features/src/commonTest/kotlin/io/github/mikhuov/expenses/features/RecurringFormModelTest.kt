@@ -12,6 +12,7 @@ import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.FakeTypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.recurring.RecurringModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -46,7 +47,7 @@ class RecurringFormModelTest {
         val api = AsksAboutPassedDays()
         val navigator = Navigator()
         val recurring = RecurringModel(
-            api, FakeTypesApi(delayMs = 0), navigator, Changes(), Translator(AppLocale.En).strings, { LocalDate(2026, 12, 3) }, backgroundScope,
+            api, FakeTypesApi(delayMs = 0), navigator, Changes(), Haptics(), Translator(AppLocale.En).strings, { LocalDate(2026, 12, 3) }, backgroundScope,
         )
         recurring.openNew()
         val route = navigator.state.value.current as Route.RecurringForm

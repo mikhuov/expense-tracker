@@ -90,8 +90,12 @@ improvise per platform.
 - Anything the user can tap is a design system component. Never attach a
   tap handler to a bare view in a screen.
 - Every such component shrinks on press, using `pressScale` and `pressMs`
-  from the tokens. Raised buttons (the ones with the hard shadow) also give
-  a haptic tap on press. A new tappable component gets both the same way.
+  from the tokens. Raised buttons (the ones with the hard shadow),
+  `BackButton` and the `TabDock` tabs also give a haptic when tapped (on the
+  tap, not the press, so quick taps get it too). A new tappable component
+  gets both the same way.
+- A save, delete, sign-in or sign-out that succeeds plays a haptic from the
+  shared model through `Haptics`, never from a view.
 
 **Keeping the platforms identical**
 

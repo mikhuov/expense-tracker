@@ -1,9 +1,11 @@
 package io.github.mikhuov.expenses.features.settings
 
-import io.github.mikhuov.expenses.core.api.PasswordFields
 import io.github.mikhuov.expenses.core.api.ApiResult
+import io.github.mikhuov.expenses.core.api.PasswordFields
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.session.SessionManager
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.forms.Submission
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +37,7 @@ private data class PasswordDraft(
 
 class ChangePasswordModel internal constructor(
     private val session: SessionManager,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
     private val scope: CoroutineScope,
 ) {
@@ -56,6 +59,7 @@ class ChangePasswordModel internal constructor(
         draft.update { it.copy(submission = it.submission.started()) }
         scope.launch {
             val result = session.changePassword(current.currentPassword, current.newPassword)
+            if (result is ApiResult.Success) haptics.play(Haptic.Success)
             draft.update {
                 if (result is ApiResult.Success) PasswordDraft(isDone = true) else it.copy(submission = it.submission.after(result))
             }

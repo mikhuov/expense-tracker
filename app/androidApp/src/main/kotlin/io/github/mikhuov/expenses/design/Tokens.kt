@@ -54,6 +54,7 @@ object Tokens {
     object Border {
         val Thin = 1.dp
         val Regular = 2.dp
+        val Bold = 2.5.dp
     }
     object Shadow {
         val Small = 4.dp
@@ -68,8 +69,9 @@ object Tokens {
         val Bubble = 230.dp
         val BubbleTail = 12.dp
         val IconButton = 34.dp
-        val CalendarCell = 42.dp
-        val CalendarMark = 22.dp
+        val CalendarCell = 56.dp
+        val StepButton = 44.dp
+        val Chevron = 12.dp
         val Swatch = 30.dp
         val StepMark = 22.dp
         val Dot = 9.dp
@@ -164,7 +166,7 @@ object TextStyles {
     )
     val CalendarAmount = TextStyle(
         fontFamily = Fonts.MonoRegular,
-        fontSize = 9.sp,
+        fontSize = 10.sp,
         letterSpacing = (0).em,
         color = Tokens.Colors.Ink,
     )

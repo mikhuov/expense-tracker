@@ -9,6 +9,8 @@ import io.github.mikhuov.expenses.core.income.IncomeSource
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.forms.Submission
 import io.github.mikhuov.expenses.features.forms.amountError
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +46,7 @@ class IncomeSourceFormModel internal constructor(
     private val incomeApi: IncomeApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
     private val scope: CoroutineScope,
 ) {
@@ -67,7 +70,7 @@ class IncomeSourceFormModel internal constructor(
         val cents = AmountInput.toCents(current.amountText) ?: return
         if (current.submission.isSaving || current.name.isBlank()) return
         val name = current.name.trim()
-        send { if (source == null) incomeApi.create(name, cents) else incomeApi.update(source.sourceId, name, cents) }
+        send(Haptic.Success) { if (source == null) incomeApi.create(name, cents) else incomeApi.update(source.sourceId, name, cents) }
     }
 
     fun askToDelete() {
@@ -83,15 +86,16 @@ class IncomeSourceFormModel internal constructor(
         navigator.dismissDialog()
         val id = source?.sourceId ?: return
         if (draft.value.submission.isSaving) return
-        send { incomeApi.delete(id) }
+        send(Haptic.Impact) { incomeApi.delete(id) }
     }
 
-    private fun send(call: suspend () -> ApiResult<*>) {
+    private fun send(haptic: Haptic, call: suspend () -> ApiResult<*>) {
         draft.update { it.copy(submission = it.submission.started()) }
         scope.launch {
             val result = call()
             draft.update { it.copy(submission = it.submission.after(result)) }
             if (result !is ApiResult.Success) return@launch
+            haptics.play(haptic)
             changes.announce()
             navigator.dismissSheet(route)
         }

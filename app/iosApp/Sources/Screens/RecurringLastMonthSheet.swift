@@ -11,6 +11,8 @@ struct RecurringLastMonthSheet: View {
                 Eyebrow(localizer.t(.recurringFormLastMonth))
                 MonthHeader(
                     title: state.lastMonthPicker.title,
+                    previousLabel: localizer.t(.commonPrevious),
+                    nextLabel: localizer.t(.commonNext),
                     onPrevious: { model.showPreviousYear() },
                     onNext: { model.showNextYear() }
                 )

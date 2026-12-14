@@ -9,6 +9,7 @@ import io.github.mikhuov.expenses.core.income.IncomeSources
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.forms.newFormId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -35,6 +36,7 @@ class IncomeSourcesModel internal constructor(
     private val incomeApi: IncomeApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     private val strings: StateFlow<Strings>,
     private val scope: CoroutineScope,
 ) {
@@ -82,7 +84,7 @@ class IncomeSourcesModel internal constructor(
 
     private fun open(source: IncomeSource?) {
         if (navigator.state.value.sheet != null) return
-        val model = IncomeSourceFormModel(newFormId(), source, incomeApi, navigator, changes, strings, scope)
+        val model = IncomeSourceFormModel(newFormId(), source, incomeApi, navigator, changes, haptics, strings, scope)
         form = model
         navigator.present(model.route)
     }

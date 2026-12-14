@@ -15,12 +15,6 @@ object MoneyFormatter {
         val sign = if (cents < 0) MINUS else ""
         return "$sign$grouped,$remainder$NO_BREAK_SPACE€"
     }
-
-    fun wholeEuros(cents: Long): String {
-        val euros = (abs(cents) + CENTS_PER_EURO / 2) / CENTS_PER_EURO
-        val sign = if (cents < 0) MINUS else ""
-        return sign + euros.toString().reversed().chunked(3).joinToString(NO_BREAK_SPACE).reversed()
-    }
 }
 
 object DateFormatter {

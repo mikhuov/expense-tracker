@@ -14,6 +14,8 @@ import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.ExpenseType
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import io.github.mikhuov.expenses.features.expense.FormPhase
 import io.github.mikhuov.expenses.features.expense.TypeChip
 import io.github.mikhuov.expenses.features.expense.toChip
@@ -89,6 +91,7 @@ class RecurringFormModel internal constructor(
     private val typesApi: TypesApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
     clock: () -> LocalDate,
     private val scope: CoroutineScope,
@@ -192,7 +195,7 @@ class RecurringFormModel internal constructor(
         val id = item?.recurringId ?: return
         if (draft.value.submission.isSaving) return
         draft.update { it.copy(submission = it.submission.started()) }
-        scope.launch { finish(recurringApi.delete(id)) }
+        scope.launch { finish(recurringApi.delete(id), Haptic.Impact) }
     }
 
     private fun setLastMonth(month: LocalDate?) {
@@ -207,13 +210,14 @@ class RecurringFormModel internal constructor(
         draft.update { it.copy(submission = it.submission.started()) }
         scope.launch {
             val result = if (item == null) recurringApi.create(input) else recurringApi.update(item.recurringId, input)
-            finish(result)
+            finish(result, Haptic.Success)
         }
     }
 
-    private fun finish(result: ApiResult<*>) {
+    private fun finish(result: ApiResult<*>, haptic: Haptic) {
         draft.update { it.copy(submission = it.submission.after(result)) }
         if (result is ApiResult.Success) {
+            haptics.play(haptic)
             changes.announce()
             navigator.leave(route)
             return

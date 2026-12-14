@@ -49,6 +49,8 @@ private struct ExpenseFields: View {
             label: localizer.t(.expenseFormType),
             chips: state.types,
             error: state.typeError,
+            addLabel: localizer.t(.typesAdd),
+            onAdd: { model.addType() },
             onSelect: { model.onTypeSelect(typeId: $0) }
         )
         FieldButton(

@@ -14,6 +14,8 @@ import io.github.mikhuov.expenses.core.month.IncomeLine
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.app.Haptic
+import io.github.mikhuov.expenses.features.app.Haptics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,6 +53,7 @@ class MonthIncomeModel internal constructor(
     private val incomeApi: IncomeApi,
     private val navigator: Navigator,
     private val changes: Changes,
+    private val haptics: Haptics,
     strings: StateFlow<Strings>,
     private val scope: CoroutineScope,
 ) {
@@ -81,6 +84,7 @@ class MonthIncomeModel internal constructor(
             val result = call()
             draft.update { it.after(result) }
             if (result !is ApiResult.Success) return@launch
+            haptics.play(Haptic.Success)
             changes.announce()
             navigator.dismissSheet(Route.MonthIncome(month, line.sourceId))
         }

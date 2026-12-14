@@ -17,7 +17,6 @@ class FakeSettingsApi(private val delayMs: Long = FAKE_DELAY_MS) : SettingsApi {
             monthStartDay = 25,
             timeZone = "Europe/Helsinki",
             usualIncomeCents = 320_000,
-            typeCount = 6,
             today = "2026-12-03",
         )
     }
