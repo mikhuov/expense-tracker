@@ -165,6 +165,10 @@ struct RouteView: View {
                 if let model = graph.settings.passwordForm() {
                     ChangePasswordScreen(model: model, onBack: { _ = navigator.back() })
                 }
+            case .importCsv:
+                if let model = graph.settings.importForm() {
+                    ImportScreen(model: model, onBack: { _ = navigator.back() })
+                }
             case .language:
                 LanguageSheet(model: graph.settings)
             case .monthStartDay:

@@ -8,6 +8,7 @@ sealed interface Route {
     data object Types : Route
     data object IncomeSources : Route
     data object ChangePassword : Route
+    data object ImportCsv : Route
     data object Language : Route
     data object MonthStartDay : Route
     data object SignOutUnsynced : Route

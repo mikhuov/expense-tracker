@@ -1,12 +1,15 @@
 package io.github.mikhuov.expenses.features.settings
 
 import io.github.mikhuov.expenses.core.api.ApiResult
+import io.github.mikhuov.expenses.core.api.errorMessageKey
 import io.github.mikhuov.expenses.core.format.DateText
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.Translator
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.core.importing.ImportApi
+import io.github.mikhuov.expenses.core.importing.writeCsv
 import io.github.mikhuov.expenses.core.offline.ConnectionState
 import io.github.mikhuov.expenses.core.offline.Offline
 import io.github.mikhuov.expenses.core.offline.PendingChange
@@ -20,6 +23,7 @@ import io.github.mikhuov.expenses.features.app.deviceToday
 import io.github.mikhuov.expenses.features.forms.DayOption
 import io.github.mikhuov.expenses.features.forms.Submission
 import io.github.mikhuov.expenses.features.forms.dayOptions
+import io.github.mikhuov.expenses.features.importing.ImportModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,8 +49,20 @@ data class SettingsState(
     val startDays: List<DayOption> = emptyList(),
     val startDayError: String? = null,
     val sync: String? = null,
+    val export: String? = null,
+    val exportFile: ExportFile? = null,
     val signOutWarning: String = "",
     val failed: Boolean = false,
+)
+
+data class ExportFile(val name: String, val text: String)
+
+private data class Actions(
+    val signOutCount: Int = 0,
+    val isExporting: Boolean = false,
+    val exportFailure: ApiResult<Nothing>? = null,
+    val isExportUnsaved: Boolean = false,
+    val exportFile: ExportFile? = null,
 )
 
 private data class Loaded(
@@ -59,6 +75,7 @@ class SettingsModel internal constructor(
     private val session: SessionManager,
     private val translator: Translator,
     private val settingsApi: SettingsApi,
+    private val importApi: ImportApi,
     private val offline: Offline,
     private val navigator: Navigator,
     private val changes: Changes,
@@ -68,10 +85,12 @@ class SettingsModel internal constructor(
     private val loaded = MutableStateFlow(Loaded())
     private var loading: Job? = null
     private var passwordForm: ChangePasswordModel? = null
-    private val signOutCount = MutableStateFlow(0)
+    private var importForm: ImportModel? = null
+    private val actions = MutableStateFlow(Actions())
+    private var exportJob: Job? = null
 
     val state: StateFlow<SettingsState> =
-        combine(loaded, translator.strings, offline.connection.state, offline.queue.pending, signOutCount, ::settingsState)
+        combine(loaded, translator.strings, offline.connection.state, offline.queue.pending, actions, ::settingsState)
             .stateIn(
                 scope,
                 SharingStarted.Eagerly,
@@ -80,7 +99,7 @@ class SettingsModel internal constructor(
                     translator.strings.value,
                     offline.connection.state.value,
                     offline.queue.pending.value,
-                    signOutCount.value,
+                    actions.value,
                 ),
             )
 
@@ -133,6 +152,45 @@ class SettingsModel internal constructor(
 
     fun passwordForm(): ChangePasswordModel? = passwordForm
 
+    fun openImport() {
+        if (navigator.state.value.current == Route.ImportCsv) return
+        importForm = ImportModel(importApi, changes, translator.strings, scope)
+        navigator.push(Route.ImportCsv)
+    }
+
+    fun importForm(): ImportModel? = importForm
+
+    fun export() {
+        if (actions.value.isExporting) return
+        actions.update { it.copy(isExporting = true, exportFailure = null, isExportUnsaved = false) }
+        exportJob = scope.launch {
+            val result = importApi.export()
+            actions.update {
+                when (result) {
+                    is ApiResult.Success -> it.copy(
+                        isExporting = false,
+                        exportFile = ExportFile("expenses-${deviceToday()}.csv", writeCsv(result.value)),
+                    )
+                    is ApiResult.Refused, ApiResult.Unavailable -> it.copy(isExporting = false, exportFailure = result as ApiResult<Nothing>)
+                }
+            }
+        }
+    }
+
+    fun exportShown() {
+        actions.update { it.copy(exportFile = null) }
+    }
+
+    fun exportFailed() {
+        actions.update { it.copy(exportFile = null, isExportUnsaved = true) }
+    }
+
+    fun settingsLeft() {
+        exportJob?.cancel()
+        exportJob = null
+        actions.update { it.copy(isExporting = false, exportFailure = null, isExportUnsaved = false, exportFile = null) }
+    }
+
     fun syncNow() {
         scope.launch {
             offline.sync.syncAll()
@@ -143,7 +201,7 @@ class SettingsModel internal constructor(
     fun signOut() {
         val unsent = offline.queue.pending.value.unsent().size
         if (unsent > 0) {
-            signOutCount.value = unsent
+            actions.update { it.copy(signOutCount = unsent) }
             navigator.showDialog(Route.SignOutUnsynced)
             return
         }
@@ -169,7 +227,7 @@ private fun settingsState(
     strings: Strings,
     connection: ConnectionState,
     pending: List<PendingChange>,
-    signOutCount: Int,
+    actions: Actions,
 ): SettingsState {
     val settings = loaded.settings
     return SettingsState(
@@ -181,9 +239,21 @@ private fun settingsState(
         startDays = dayOptions(LAST_START_DAY, settings?.monthStartDay),
         startDayError = loaded.startDay.errorFor(START_DAY_FIELD, strings) ?: loaded.startDay.otherError(setOf(START_DAY_FIELD), strings),
         sync = syncText(connection, pending.count { it.isWaiting }, strings),
-        signOutWarning = signOutWarning(signOutCount, strings),
+        export = exportText(actions, strings),
+        exportFile = actions.exportFile,
+        signOutWarning = signOutWarning(actions.signOutCount, strings),
         failed = loaded.failed && settings == null,
     )
+}
+
+private fun exportText(actions: Actions, strings: Strings): String? {
+    if (actions.isExporting) return strings.text(TranslationKey.SettingsExporting)
+    if (actions.isExportUnsaved) return strings.text(TranslationKey.ErrorGeneric)
+    return when (val failure = actions.exportFailure) {
+        ApiResult.Unavailable -> strings.text(TranslationKey.ErrorUnavailable)
+        is ApiResult.Refused -> strings.text(errorMessageKey(failure.code))
+        else -> null
+    }
 }
 
 private fun List<PendingChange>.unsent() = filter { it.sentAt == null }

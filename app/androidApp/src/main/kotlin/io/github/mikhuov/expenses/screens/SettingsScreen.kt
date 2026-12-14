@@ -7,6 +7,7 @@ import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
 import io.github.mikhuov.expenses.design.DisplayText
 import io.github.mikhuov.expenses.design.ErrorNote
 import io.github.mikhuov.expenses.design.Eyebrow
+import io.github.mikhuov.expenses.support.FileSharer
 import io.github.mikhuov.expenses.design.ListRow
 import io.github.mikhuov.expenses.design.PillButton
 import io.github.mikhuov.expenses.design.ScreenColumn
@@ -16,6 +17,12 @@ import io.github.mikhuov.expenses.t
 @Composable
 fun SettingsScreen(model: SettingsModel, onOpenIncome: () -> Unit, onOpenTypes: () -> Unit) {
     val state by model.state.collectAsState()
+    FileSharer(
+        file = state.exportFile,
+        onShown = model::exportShown,
+        onFailed = model::exportFailed,
+        onLeft = model::settingsLeft,
+    )
 
     ScreenColumn {
         DisplayText(text = t(TranslationKey.SettingsTitle))
@@ -31,6 +38,8 @@ fun SettingsScreen(model: SettingsModel, onOpenIncome: () -> Unit, onOpenTypes: 
         Eyebrow(text = t(TranslationKey.SettingsSecurity))
         ListRow(label = t(TranslationKey.SettingsChangePassword), onClick = model::openChangePassword)
         Eyebrow(text = t(TranslationKey.SettingsData))
+        ListRow(label = t(TranslationKey.SettingsImportCsv), onClick = model::openImport)
+        ListRow(label = t(TranslationKey.SettingsExportCsv), value = state.export, onClick = model::export)
         ListRow(label = t(TranslationKey.SettingsSyncNow), value = state.sync, onClick = model::syncNow)
         ListRow(label = t(TranslationKey.SettingsSignOut), hasRule = false, onClick = model::signOut)
     }

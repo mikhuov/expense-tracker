@@ -92,6 +92,30 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
   the folder stays and its changes are sent when the same user signs in
   again. Another user signing in deletes it.
 
+## CSV
+
+- One file format for both directions: a header `date,type,amount,note`
+  with an optional `kind` (`expense` or `income`). Kotlin reads and writes
+  the file. The app checks only that dates, amounts and kinds can be read,
+  and sends the readable rows to the backend.
+- `preview_import` answers how many rows are ready, how many look like
+  duplicates and which rows break a rule, without saving anything.
+  `run_import` adds the ready rows in one transaction, so running a file
+  twice adds nothing the second time. A duplicate is a stored expense with
+  the same date, type and amount. Income rows of one source and month are
+  added up and set that month's income for the source; a month whose income
+  already adds up to that amount is a duplicate.
+- Unknown types and income sources are created, and a source that has ended
+  counts as unknown. A created source has no usual amount until one is set in
+  Settings. "Other" and "Muu" go to the built-in type unless the user has a
+  type with that name.
+- The file is read with commas, or with semicolons when the first row uses
+  them, as Excel does in Finnish.
+- `get_export` returns every expense and each month's income lines. The
+  export writes an income on its month's first day, so importing the file
+  into an empty account with the same month start day gives the same month
+  totals.
+
 ## Database
 
 - The app reads tables through row-level security and writes only through

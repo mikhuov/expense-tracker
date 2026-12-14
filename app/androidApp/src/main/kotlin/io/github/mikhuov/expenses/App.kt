@@ -42,6 +42,7 @@ import io.github.mikhuov.expenses.features.app.RootState
 import io.github.mikhuov.expenses.features.app.SessionGraph
 import io.github.mikhuov.expenses.screens.BootScreen
 import io.github.mikhuov.expenses.screens.ChangePasswordScreen
+import io.github.mikhuov.expenses.screens.ImportScreen
 import io.github.mikhuov.expenses.screens.DeleteExpenseDialog
 import io.github.mikhuov.expenses.screens.DeleteIncomeSourceDialog
 import io.github.mikhuov.expenses.screens.DeleteRecurringDialog
@@ -196,6 +197,7 @@ private fun RouteContent(route: Route, graph: SessionGraph) {
         Route.Types -> TypesScreen(graph.types, onBack = { navigator.back() })
         Route.IncomeSources -> IncomeSourcesScreen(graph.incomeSources, onBack = { navigator.back() })
         Route.ChangePassword -> graph.settings.passwordForm()?.let { ChangePasswordScreen(it, onBack = { navigator.back() }) }
+        Route.ImportCsv -> graph.settings.importForm()?.let { ImportScreen(it, onBack = { navigator.back() }) }
         Route.Language -> LanguageSheet(graph.settings)
         Route.MonthStartDay -> MonthStartDaySheet(graph.settings)
         Route.SignOutUnsynced -> SignOutUnsyncedDialog(graph.settings)

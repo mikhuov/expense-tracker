@@ -21,4 +21,4 @@ interface IncomeApi {
 data class IncomeSources(val usualTotalCents: Long, val sources: List<IncomeSource>)
 
 @Serializable
-data class IncomeSource(val sourceId: String, val name: String, val usualCents: Long)
+data class IncomeSource(val sourceId: String, val name: String, val usualCents: Long? = null)

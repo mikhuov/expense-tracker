@@ -28,6 +28,7 @@ app/
                         one per backend area: wire types, the API interface, its fake
                         and its Supabase version (types/ also holds TypeColour)
     insights/           quips: InsightsApi, the fake and the Supabase version
+    importing/          CSV: reading and writing the file, ImportApi, the fake and the Supabase version
     config/             backend settings and the one Supabase client
     offline/            the saved copy of every read, the queue of expense changes and its sync
                         (file stores in androidMain and iosMain)
@@ -44,10 +45,12 @@ app/
     income/             the income sources list, the source sheet and its delete dialog
     forms/              what the forms share: a save in progress and its refusal, day options
     offline/            waiting expense changes merged into the lists, their tags
+    importing/          the import screen: checking a file, adding it
     mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout
     screens/            one file per screen
+    support/            choosing a file and sharing one through the system
     App.kt              root, shell, route registry, transitions
   iosApp/               SwiftUI
     project.yml         source of the Xcode project (the .xcodeproj is generated)
@@ -55,7 +58,7 @@ app/
     Sources/Design/     generated Tokens, text styles, components
     Sources/Screens/    one file per screen
     Sources/MainShell.swift   shell, route registry
-    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back
+    Sources/Support/    FlowView (observes a Kotlin flow), Localizer, swipe back, choosing and sharing files
 ```
 
 supabase/

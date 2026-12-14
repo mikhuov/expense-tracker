@@ -11,6 +11,8 @@ import io.github.mikhuov.expenses.core.i18n.AppLocale
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.Translator
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.core.importing.FakeImportApi
+import io.github.mikhuov.expenses.core.importing.ImportApi
 import io.github.mikhuov.expenses.core.income.FakeIncomeApi
 import io.github.mikhuov.expenses.core.income.IncomeApi
 import io.github.mikhuov.expenses.core.insights.FakeInsightsApi
@@ -79,6 +81,7 @@ internal class Services(
     val recurringApi: RecurringApi,
     val settingsApi: SettingsApi,
     val insightsApi: InsightsApi,
+    val importApi: ImportApi,
 )
 
 internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sessionStore: SessionStore): Services {
@@ -93,6 +96,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
             recurringApi = unreachable,
             settingsApi = unreachable,
             insightsApi = unreachable,
+            importApi = unreachable,
         )
     }
     if (backend == null || fakeOptions.usesFake) {
@@ -105,6 +109,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
             recurringApi = FakeRecurringApi(),
             settingsApi = FakeSettingsApi(),
             insightsApi = FakeInsightsApi(),
+            importApi = FakeImportApi(),
         )
     }
     val supabase = SupabaseBackend(backend, sessionStore)
@@ -117,6 +122,7 @@ internal fun servicesFor(backend: BackendConfig?, fakeOptions: FakeOptions, sess
         recurringApi = supabase.recurringApi,
         settingsApi = supabase.settingsApi,
         insightsApi = supabase.insightsApi,
+        importApi = supabase.importApi,
     )
 }
 
@@ -188,6 +194,7 @@ class SessionGraph internal constructor(
         session = session,
         translator = translator,
         settingsApi = offline.settingsApi,
+        importApi = services.importApi,
         offline = offline,
         navigator = navigator,
         changes = changes,
