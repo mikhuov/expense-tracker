@@ -2,6 +2,7 @@ package io.github.mikhuov.expenses.core.api
 
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import kotlinx.serialization.Serializable
 
 sealed interface ApiResult<out T> {
     data class Success<T>(val value: T) : ApiResult<T>
@@ -9,6 +10,7 @@ sealed interface ApiResult<out T> {
     data object Unavailable : ApiResult<Nothing>
 }
 
+@Serializable
 data class FieldError(
     val field: String?,
     val code: String,

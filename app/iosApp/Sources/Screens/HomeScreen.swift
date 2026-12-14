@@ -76,6 +76,9 @@ private struct HomeBody: View {
             }
         }
         .padding(.trailing, Tokens.Shadow.regular)
+        if let notCounted = content.notCounted {
+            NoteText(notCounted)
+        }
         PillButton(label: localizer.t(.homeAddExpense), variant: .accent, fullWidth: true, action: onAddExpense)
             .padding(.top, Tokens.Space.xxs)
             .padding(.trailing, Tokens.Shadow.small)
@@ -110,7 +113,7 @@ private struct EntrySection: View {
         if !entries.isEmpty {
             HomeSection(title: title) {
                 ForEach(entries, id: \.id) { entry in
-                    LedgerRow(label: entry.name, amount: entry.amount, detail: entry.date, onClick: onOpen.map { open in { open(entry.id) } })
+                    LedgerRow(label: entry.name, amount: entry.amount, detail: entry.date, tag: entry.tag, onClick: onOpen.map { open in { open(entry.id) } })
                 }
             }
         }

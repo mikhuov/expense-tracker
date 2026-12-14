@@ -30,6 +30,8 @@ fun SettingsScreen(model: SettingsModel, onOpenIncome: () -> Unit, onOpenTypes: 
         ListRow(label = t(TranslationKey.SettingsTypes), value = state.typeCount, onClick = onOpenTypes)
         Eyebrow(text = t(TranslationKey.SettingsSecurity))
         ListRow(label = t(TranslationKey.SettingsChangePassword), onClick = model::openChangePassword)
+        Eyebrow(text = t(TranslationKey.SettingsData))
+        ListRow(label = t(TranslationKey.SettingsSyncNow), value = state.sync, onClick = model::syncNow)
         ListRow(label = t(TranslationKey.SettingsSignOut), hasRule = false, onClick = model::signOut)
     }
 }

@@ -29,6 +29,8 @@ app/
                         and its Supabase version (types/ also holds TypeColour)
     insights/           quips: InsightsApi, the fake and the Supabase version
     config/             backend settings and the one Supabase client
+    offline/            the saved copy of every read, the queue of expense changes and its sync
+                        (file stores in androidMain and iosMain)
     mascot/             the talking face as curve data, felt-tip outlines, four mouth drawings, blink
   features/             shared Kotlin, one screen model per feature, no UI
     app/                AppGraph, SessionGraph, RootState (the composition root)
@@ -41,6 +43,7 @@ app/
     types/              the expense types list, the type sheet and its delete dialog
     income/             the income sources list, the source sheet and its delete dialog
     forms/              what the forms share: a save in progress and its refusal, day options
+    offline/            waiting expense changes merged into the lists, their tags
     mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout

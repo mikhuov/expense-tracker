@@ -10,20 +10,21 @@ import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.features.app.Changes
 import io.github.mikhuov.expenses.features.month.MonthModel
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 private class MonthAnswers(var view: MonthView) : MonthApi {
     override suspend fun month(month: String?): ApiResult<MonthView> = ApiResult.Success(view)
 }
 
 private fun TestScope.monthOf(api: MonthApi, changes: Changes = Changes(), today: LocalDate = LocalDate(2026, 12, 3)): MonthModel {
-    val model = MonthModel(api, FakeIncomeApi(), Navigator(), changes, Translator(AppLocale.En).strings, { today }, backgroundScope)
+    val model = MonthModel(api, FakeIncomeApi(), Navigator(), changes, Translator(AppLocale.En).strings, MutableStateFlow(emptyList()), { today }, backgroundScope)
     runCurrent()
     return model
 }

@@ -24,16 +24,23 @@ struct MainShell: View {
     var body: some View {
         let navigator = graph.navigator
         FlowView(navigator.state, initial: navigator.state.value) { navigation in
-            NavigationStack(path: pathBinding(navigation)) {
-                RouteView(route: navigation.stack[0], graph: graph)
-                    .navigationDestination(for: RouteBox.self) { box in
-                        RouteView(route: box.route, graph: graph)
+            FlowView(graph.offlineNotice, initial: graph.offlineNotice.value) { notice in
+                VStack(spacing: 0) {
+                    if let notice {
+                        OfflineBanner(notice)
                     }
+                    NavigationStack(path: pathBinding(navigation)) {
+                        RouteView(route: navigation.stack[0], graph: graph)
+                            .navigationDestination(for: RouteBox.self) { box in
+                                RouteView(route: box.route, graph: graph)
+                            }
+                    }
+                    .id(navigation.tab)
+                    .transition(.opacity)
+                    .animation(.easeOut(duration: Tokens.Motion.durationMs / 1000), value: navigation.tab)
+                    .tint(Tokens.Colors.ink)
+                }
             }
-            .id(navigation.tab)
-            .transition(.opacity)
-            .animation(.easeOut(duration: Tokens.Motion.durationMs / 1000), value: navigation.tab)
-            .tint(Tokens.Colors.ink)
             .overlay(alignment: .bottom) {
                 if navigation.isAtTabRoot {
                     TabDock(items: dockItems(navigation))
@@ -162,6 +169,8 @@ struct RouteView: View {
                 LanguageSheet(model: graph.settings)
             case .monthStartDay:
                 MonthStartDaySheet(model: graph.settings)
+            case .signOutUnsynced:
+                SignOutUnsyncedDialog(model: graph.settings)
             case .expenseForm(let form):
                 if let model = forms.model(expenseId: form.expenseId) {
                     ExpenseFormScreen(model: model, onBack: { _ = navigator.back() })

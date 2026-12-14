@@ -1,8 +1,5 @@
 package io.github.mikhuov.expenses.features.expense
 
-import io.github.mikhuov.expenses.features.calendar.CalendarState
-import io.github.mikhuov.expenses.features.calendar.calendar
-import io.github.mikhuov.expenses.features.calendar.firstDayOfMonth
 import io.github.mikhuov.expenses.core.api.ApiResult
 import io.github.mikhuov.expenses.core.api.FieldError
 import io.github.mikhuov.expenses.core.api.errorMessageKey
@@ -15,12 +12,16 @@ import io.github.mikhuov.expenses.core.format.AmountInput
 import io.github.mikhuov.expenses.core.format.DateText
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
+import io.github.mikhuov.expenses.core.offline.Refusal
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.core.types.ExpenseType
 import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.core.types.TypesApi
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.calendar.CalendarState
+import io.github.mikhuov.expenses.features.calendar.calendar
+import io.github.mikhuov.expenses.features.calendar.firstDayOfMonth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -85,6 +86,7 @@ class ExpenseFormModel internal constructor(
     private val changes: Changes,
     strings: StateFlow<Strings>,
     clock: () -> LocalDate,
+    private val refusalOf: suspend (String) -> Refusal?,
     private val scope: CoroutineScope,
 ) {
     private val today = clock()
@@ -102,7 +104,8 @@ class ExpenseFormModel internal constructor(
         scope.launch {
             val types = typesApi.types()
             val expense = if (isNew) null else expensesApi.expense(expenseId)
-            draft.update { it.loaded(types, expense) }
+            val refusal = if (isNew) null else refusalOf(expenseId)
+            draft.update { it.loaded(types, expense).refusedBy(refusal) }
         }
     }
 
@@ -216,6 +219,12 @@ private fun Draft.loaded(types: ApiResult<List<ExpenseType>>, expense: ApiResult
         shownMonth = spentOn.firstDayOfMonth(),
         note = saved.note.orEmpty(),
     )
+}
+
+private fun Draft.refusedBy(refusal: Refusal?): Draft = when {
+    refusal == null -> this
+    refusal.errors.isEmpty() -> copy(failure = errorMessageKey(refusal.code))
+    else -> copy(refusal = refusal.errors)
 }
 
 private fun Draft.input(expenseId: String): ExpenseInput? {

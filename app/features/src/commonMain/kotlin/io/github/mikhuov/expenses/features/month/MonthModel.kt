@@ -1,7 +1,6 @@
 package io.github.mikhuov.expenses.features.month
 
 import io.github.mikhuov.expenses.core.api.ApiResult
-import io.github.mikhuov.expenses.core.expenses.Expense
 import io.github.mikhuov.expenses.core.format.DateText
 import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import io.github.mikhuov.expenses.core.i18n.Strings
@@ -11,6 +10,7 @@ import io.github.mikhuov.expenses.core.month.MonthApi
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.month.RecurringLine
 import io.github.mikhuov.expenses.core.month.TypeSpending
+import io.github.mikhuov.expenses.core.offline.PendingChange
 import io.github.mikhuov.expenses.core.routing.MainTab
 import io.github.mikhuov.expenses.core.routing.Navigator
 import io.github.mikhuov.expenses.core.routing.Route
@@ -19,6 +19,12 @@ import io.github.mikhuov.expenses.features.app.Changes
 import io.github.mikhuov.expenses.features.calendar.CalendarCell
 import io.github.mikhuov.expenses.features.calendar.CalendarDay
 import io.github.mikhuov.expenses.features.calendar.wholeWeeks
+import io.github.mikhuov.expenses.features.offline.ShownExpense
+import io.github.mikhuov.expenses.features.offline.notCountedNote
+import io.github.mikhuov.expenses.features.offline.touching
+import io.github.mikhuov.expenses.features.offline.pendingTag
+import io.github.mikhuov.expenses.features.offline.typeName
+import io.github.mikhuov.expenses.features.offline.withPending
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +67,7 @@ data class MonthSummary(
     val other: String,
     val left: String,
     val isOverspent: Boolean,
+    val notCounted: String?,
 )
 
 data class MonthContent(
@@ -101,6 +108,7 @@ class MonthModel internal constructor(
     private val navigator: Navigator,
     private val changes: Changes,
     private val strings: StateFlow<Strings>,
+    pending: StateFlow<List<PendingChange>>,
     private val clock: () -> LocalDate,
     private val scope: CoroutineScope,
 ) {
@@ -108,7 +116,9 @@ class MonthModel internal constructor(
     private var loading: Job? = null
     private var incomeEditor: MonthIncomeModel? = null
 
-    val state: StateFlow<MonthState> = combine(shown, strings) { shown, strings -> monthState(shown, strings, clock()) }
+    val state: StateFlow<MonthState> = combine(shown, strings, pending) { shown, strings, pending ->
+        monthState(shown, strings, pending, clock())
+    }
         .stateIn(scope, SharingStarted.Eagerly, MonthState())
 
     init {
@@ -203,7 +213,7 @@ private fun Shown.showsYear(month: LocalDate, isCurrent: Boolean, today: LocalDa
 private fun Shown.titleOf(month: LocalDate, isCurrent: Boolean, today: LocalDate, strings: Strings): String =
     DateText.monthTitle(month, showsYear(month, isCurrent, today), strings)
 
-private fun monthState(shown: Shown, strings: Strings, today: LocalDate): MonthState {
+private fun monthState(shown: Shown, strings: Strings, pending: List<PendingChange>, today: LocalDate): MonthState {
     val view = shown.view.takeUnless { shown.failed }
     val requested = shown.requested?.let(LocalDate::parse)
     return MonthState(
@@ -214,31 +224,32 @@ private fun monthState(shown: Shown, strings: Strings, today: LocalDate): MonthS
             requested != null -> shown.titleOf(requested, isCurrent = false, today, strings)
             else -> null
         },
-        content = view?.toContent(shown, strings, today),
+        content = view?.toContent(shown, strings, pending, today),
     )
 }
 
-private fun MonthView.toContent(shown: Shown, strings: Strings, today: LocalDate): MonthContent {
+private fun MonthView.toContent(shown: Shown, strings: Strings, pending: List<PendingChange>, today: LocalDate): MonthContent {
     val first = LocalDate.parse(firstDay)
     val last = LocalDate.parse(lastDay)
     val selected = shown.selectedDay ?: today.takeIf { it in first..last } ?: first
     val filter = shown.filter?.takeIf { typeId -> byType.any { it.typeId == typeId } }
+    val isShown = { day: String -> day in firstDay..lastDay }
+    val listed = expenses.withPending(pending, isShown)
     return MonthContent(
         range = DateText.range(first, last, shown.showsYear(LocalDate.parse(month), isCurrent, today), strings),
-        isEmpty = income.totalCents == 0L && expenses.isEmpty() && recurring.lines.isEmpty(),
-        summary = summary(shown, strings),
+        isEmpty = income.totalCents == 0L && listed.isEmpty() && recurring.lines.isEmpty(),
+        summary = summary(shown, strings, pending.touching(expenses, isShown)),
         layout = shown.layout,
         filters = filterChips(byType, filter, strings),
-        groups = expenses
-            .filter { filter == null || it.typeId == filter }
-            .sortedByDescending { it.spentOn }
-            .groupBy { it.spentOn }
+        groups = listed
+            .filter { filter == null || it.expense.typeId == filter }
+            .groupBy { it.expense.spentOn }
             .map { (day, dayExpenses) ->
                 DayGroup(DateText.dayHeading(LocalDate.parse(day), today, strings), dayExpenses.map { entry(it, strings) })
             },
         weekdays = DateText.weekdays(strings),
         weeks = calendarWeeks(first, last, selected, today),
-        selectedDay = selectedDay(selected, today, strings),
+        selectedDay = selectedDay(selected, listed, today, strings),
     )
 }
 
@@ -248,7 +259,7 @@ private fun filterChips(types: List<TypeSpending>, filter: String?, strings: Str
     return listOf(all) + types.map { FilterChip(it.typeId, it.displayName(strings), TypeColour.fromName(it.colour), it.typeId == filter) }
 }
 
-private fun MonthView.summary(shown: Shown, strings: Strings) = MonthSummary(
+private fun MonthView.summary(shown: Shown, strings: Strings, pending: List<PendingChange>) = MonthSummary(
     income = MoneyFormatter.format(income.totalCents),
     incomeLines = income.lines.map { IncomeRow(it.sourceId, it.name, MoneyFormatter.format(it.amountCents)) },
     isIncomeOpen = shown.isIncomeOpen,
@@ -258,6 +269,7 @@ private fun MonthView.summary(shown: Shown, strings: Strings) = MonthSummary(
     other = MoneyFormatter.format(-otherCents),
     left = MoneyFormatter.format(leftCents),
     isOverspent = leftCents < 0,
+    notCounted = notCountedNote(pending, strings),
 )
 
 private fun RecurringLine.toRow(strings: Strings): RecurringRow {
@@ -271,14 +283,16 @@ private fun RecurringLine.toRow(strings: Strings): RecurringRow {
     )
 }
 
-private fun MonthView.entry(expense: Expense, strings: Strings): MonthEntry {
+private fun MonthView.entry(shown: ShownExpense, strings: Strings): MonthEntry {
+    val expense = shown.expense
     val type = byType.firstOrNull { it.typeId == expense.typeId }
+    val colour = type?.colour ?: shown.change?.type?.colour
     return MonthEntry(
         id = expense.id,
-        name = expense.note?.takeIf { it.isNotBlank() } ?: type?.displayName(strings).orEmpty(),
-        colour = type?.let { TypeColour.fromName(it.colour) } ?: TypeColour.Neutral,
+        name = expense.note?.takeIf { it.isNotBlank() } ?: type?.displayName(strings) ?: shown.change?.typeName(strings).orEmpty(),
+        colour = colour?.let(TypeColour::fromName) ?: TypeColour.Neutral,
         amount = MoneyFormatter.format(expense.amountCents),
-        tag = if (expense.isRecurring) strings.text(TranslationKey.MonthTagMonthly) else null,
+        tag = pendingTag(shown.change, strings) ?: strings.text(TranslationKey.MonthTagMonthly).takeIf { expense.isRecurring },
         isExpense = true,
     )
 }
@@ -311,7 +325,7 @@ private fun MonthView.calendarWeeks(first: LocalDate, last: LocalDate, selected:
     }
 }
 
-private fun MonthView.selectedDay(date: LocalDate, today: LocalDate, strings: Strings): DayGroup {
+private fun MonthView.selectedDay(date: LocalDate, listed: List<ShownExpense>, today: LocalDate, strings: Strings): DayGroup {
     val day = date.toString()
     val spent = days.firstOrNull { it.day == day }?.spentCents ?: 0
     val heading = DateText.dayHeading(date, today, strings)
@@ -327,7 +341,7 @@ private fun MonthView.selectedDay(date: LocalDate, today: LocalDate, strings: St
     }
     return DayGroup(
         title = strings.text(TranslationKey.MonthDayTotal, mapOf("day" to heading, "amount" to MoneyFormatter.format(spent))),
-        entries = expenses.filter { it.spentOn == day }.map { entry(it, strings) } + dueLines,
+        entries = listed.filter { it.expense.spentOn == day }.map { entry(it, strings) } + dueLines,
     )
 }
 

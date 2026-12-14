@@ -55,6 +55,9 @@ private struct MonthBody: View {
             .padding(.trailing, Tokens.Shadow.regular)
         } else {
             SummaryCard(summary: content.summary, isCompact: content.layout == .calendar, model: model)
+            if let notCounted = content.summary.notCounted {
+                NoteText(notCounted)
+            }
             SegmentedControl(
                 options: [localizer.t(.monthList), localizer.t(.monthCalendar)],
                 selectedIndex: content.layout == .list ? 0 : 1,

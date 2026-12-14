@@ -67,6 +67,31 @@ SwiftUI view ─┘   (shared Kotlin)       └─ Supabase (later)
   a refresh, supabase-kt deletes the stored session and `sessionEnded` signs
   the app out.
 
+## Offline
+
+- Each signed-in user gets a folder of files on the device. Every read
+  (month, types, income, recurring, settings) saves its answer there with the
+  time. When the backend cannot be reached, the saved answer is shown and a
+  banner says how old it is. The face stays quiet.
+- Expense adds, edits and deletes go through a queue. A change is sent at
+  once; when the backend cannot be reached it waits in the queue, shown in the
+  lists as "Not synced" but not counted in totals, which come only from the
+  backend. Sync runs at sign-in, when the app comes back to the foreground,
+  when the network returns, from Settings, and every 30 seconds while the
+  app is open and offline or behind. It sends the changes in order and stops
+  at the first one that cannot be sent. A sent change stays in the lists
+  until a fresh read of its month includes it.
+- An edit to a waiting add stays an add, because the backend's add keeps the
+  values sent last. A delete is always sent, even for an add that never got
+  an answer, since that add may have reached the database.
+- A change the backend refuses stays in the queue as "Couldn't save" and
+  shows its error when opened. Everything else needs the connection.
+- Signing out from Settings deletes the user's folder, waiting changes
+  included, so the app asks first when something is waiting. When the
+  backend ends the session instead (a password changed on another device),
+  the folder stays and its changes are sent when the same user signs in
+  again. Another user signing in deletes it.
+
 ## Database
 
 - The app reads tables through row-level security and writes only through

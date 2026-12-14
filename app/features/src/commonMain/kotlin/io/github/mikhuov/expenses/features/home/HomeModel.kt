@@ -11,8 +11,15 @@ import io.github.mikhuov.expenses.core.month.MonthSetup
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.month.RecurringLine
 import io.github.mikhuov.expenses.core.month.TypeSpending
+import io.github.mikhuov.expenses.core.offline.PendingChange
 import io.github.mikhuov.expenses.core.types.TypeColour
 import io.github.mikhuov.expenses.features.app.Changes
+import io.github.mikhuov.expenses.features.offline.ShownExpense
+import io.github.mikhuov.expenses.features.offline.notCountedNote
+import io.github.mikhuov.expenses.features.offline.touching
+import io.github.mikhuov.expenses.features.offline.pendingTag
+import io.github.mikhuov.expenses.features.offline.typeName
+import io.github.mikhuov.expenses.features.offline.withPending
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,7 +34,7 @@ private const val LATEST_EXPENSES = 3
 
 data class TypeRow(val typeId: String, val name: String, val colour: TypeColour, val amount: String, val share: Float)
 
-data class EntryRow(val id: String, val name: String, val date: String, val amount: String)
+data class EntryRow(val id: String, val name: String, val date: String, val amount: String, val tag: String? = null)
 
 enum class SetupStepKind { Income, Recurring, Expense }
 
@@ -45,6 +52,7 @@ data class HomeContent(
     val moreTypes: Int,
     val upcoming: List<EntryRow>,
     val latest: List<EntryRow>,
+    val notCounted: String?,
     val setup: List<SetupStep>,
 )
 
@@ -60,10 +68,11 @@ class HomeModel(
     private val api: MonthApi,
     changes: Changes,
     strings: StateFlow<Strings>,
+    pending: StateFlow<List<PendingChange>>,
     private val scope: CoroutineScope,
 ) {
     private val loaded = MutableStateFlow(Loaded())
-    val state: StateFlow<HomeState> = combine(loaded, strings, ::homeState)
+    val state: StateFlow<HomeState> = combine(loaded, strings, pending, ::homeState)
         .stateIn(scope, SharingStarted.Eagerly, HomeState())
 
     init {
@@ -85,14 +94,15 @@ private fun Loaded.after(result: ApiResult<MonthView>): Loaded = when (result) {
     is ApiResult.Refused, ApiResult.Unavailable -> copy(isLoading = false, failed = true)
 }
 
-private fun homeState(loaded: Loaded, strings: Strings) = HomeState(
+private fun homeState(loaded: Loaded, strings: Strings, pending: List<PendingChange>) = HomeState(
     isLoading = loaded.isLoading,
     failed = loaded.failed,
-    content = loaded.month?.toContent(strings),
+    content = loaded.month?.toContent(strings, pending),
 )
 
-private fun MonthView.toContent(strings: Strings): HomeContent {
+private fun MonthView.toContent(strings: Strings, pending: List<PendingChange>): HomeContent {
     val overspent = leftCents < 0
+    val isShown = { day: String -> day >= firstDay }
     return HomeContent(
         left = MoneyFormatter.format(leftCents),
         spent = MoneyFormatter.format(spentCents),
@@ -104,7 +114,10 @@ private fun MonthView.toContent(strings: Strings): HomeContent {
         types = byType.take(VISIBLE_TYPES).map { it.toRow(strings) },
         moreTypes = (byType.size - VISIBLE_TYPES).coerceAtLeast(0),
         upcoming = recurring.lines.filterNot { it.isPaid }.map(RecurringLine::toRow),
-        latest = expenses.take(LATEST_EXPENSES).map { it.toRow(expenseName(it, strings)) },
+        latest = expenses.withPending(pending, isShown).take(LATEST_EXPENSES).map { shown ->
+            shown.expense.toRow(expenseName(shown, strings), pendingTag(shown.change, strings))
+        },
+        notCounted = notCountedNote(pending.touching(expenses, isShown), strings),
         setup = if (setup.hasIncome && setup.hasExpense) emptyList() else setupSteps(setup, strings),
     )
 }
@@ -119,9 +132,10 @@ private fun setupSteps(setup: MonthSetup, strings: Strings): List<SetupStep> = l
 
 private fun fullWhen(overspent: Boolean): Double = if (overspent) 1.0 else 0.0
 
-private fun MonthView.expenseName(expense: Expense, strings: Strings): String {
+private fun MonthView.expenseName(shown: ShownExpense, strings: Strings): String {
+    val expense = shown.expense
     if (!expense.note.isNullOrBlank()) return expense.note.orEmpty()
-    val type = byType.firstOrNull { it.typeId == expense.typeId } ?: return ""
+    val type = byType.firstOrNull { it.typeId == expense.typeId } ?: return shown.change?.typeName(strings).orEmpty()
     return type.displayName(strings)
 }
 
@@ -139,5 +153,5 @@ private fun TypeSpending.toRow(strings: Strings) = TypeRow(
 private fun RecurringLine.toRow() =
     EntryRow(id = recurringId, name = name, date = DateFormatter.dayAndMonth(dueOn), amount = MoneyFormatter.format(amountCents))
 
-private fun Expense.toRow(name: String) =
-    EntryRow(id = id, name = name, date = DateFormatter.dayAndMonth(spentOn), amount = MoneyFormatter.format(amountCents))
+private fun Expense.toRow(name: String, tag: String?) =
+    EntryRow(id = id, name = name, date = DateFormatter.dayAndMonth(spentOn), amount = MoneyFormatter.format(amountCents), tag = tag)

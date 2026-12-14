@@ -96,6 +96,7 @@ private fun HomeBody(
             Eyebrow(text = t(TranslationKey.HomeDaily, "amount" to content.daily))
         }
     }
+    content.notCounted?.let { NoteText(text = it) }
     Spacer(modifier = Modifier.height(Tokens.Space.Xxs))
     PillButton(
         label = t(TranslationKey.HomeAddExpense),
@@ -132,7 +133,7 @@ private fun EntrySection(title: String, entries: List<EntryRow>, onOpen: ((Strin
     Section(title = title) {
         entries.forEach { entry ->
             val open = onOpen?.let { { it(entry.id) } }
-            LedgerRow(label = entry.name, amount = entry.amount, detail = entry.date, onClick = open)
+            LedgerRow(label = entry.name, amount = entry.amount, detail = entry.date, tag = entry.tag, onClick = open)
         }
     }
 }

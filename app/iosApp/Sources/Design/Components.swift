@@ -417,6 +417,7 @@ struct LedgerRow: View {
     let label: String
     let amount: String
     var detail: String?
+    var tag: String?
     var onClick: (() -> Void)?
 
     var body: some View {
@@ -425,6 +426,9 @@ struct LedgerRow: View {
                 RowLabel(text: label, style: TextStyles.body)
                 if let detail {
                     Text(detail).textStyle(TextStyles.small, color: Tokens.Colors.muted).fixedSize()
+                }
+                if let tag {
+                    TagPill(text: tag, hasLeadingSpace: false)
                 }
                 DottedLeader()
                 Text(amount).textStyle(TextStyles.amount, color: Tokens.Colors.ink).fixedSize()
@@ -585,6 +589,7 @@ struct DotLedgerRow: View {
 
 private struct TagPill: View {
     let text: String
+    var hasLeadingSpace = true
 
     var body: some View {
         Text(text.uppercased())
@@ -593,7 +598,27 @@ private struct TagPill: View {
             .padding(.horizontal, Tokens.Space.xxs)
             .padding(.vertical, Tokens.Border.thin)
             .overlay(Capsule().strokeBorder(Tokens.Colors.ink, lineWidth: Tokens.Border.thin))
-            .padding(.leading, Tokens.Space.xs)
+            .padding(.leading, hasLeadingSpace ? Tokens.Space.xs : 0)
+    }
+}
+
+struct OfflineBanner: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .textStyle(TextStyles.small, color: Tokens.Colors.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Tokens.Space.l)
+            .padding(.vertical, Tokens.Space.xs)
+            .background(Tokens.Colors.violetLight, ignoresSafeAreaEdges: [])
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(Tokens.Colors.ink).frame(height: Tokens.Border.thin)
+            }
     }
 }
 

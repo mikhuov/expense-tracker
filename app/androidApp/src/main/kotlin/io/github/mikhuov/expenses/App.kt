@@ -12,7 +12,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ import io.github.mikhuov.expenses.core.routing.Route
 import io.github.mikhuov.expenses.design.DialogHost
 import io.github.mikhuov.expenses.design.DockItem
 import io.github.mikhuov.expenses.design.MascotOverlay
+import io.github.mikhuov.expenses.design.OfflineBanner
 import io.github.mikhuov.expenses.design.SheetHost
 import io.github.mikhuov.expenses.design.TabDock
 import io.github.mikhuov.expenses.design.Tokens
@@ -59,6 +62,7 @@ import io.github.mikhuov.expenses.screens.RecurringLastMonthSheet
 import io.github.mikhuov.expenses.screens.RecurringScreen
 import io.github.mikhuov.expenses.screens.SettingsScreen
 import io.github.mikhuov.expenses.screens.SignInScreen
+import io.github.mikhuov.expenses.screens.SignOutUnsyncedDialog
 import io.github.mikhuov.expenses.screens.TypeFormSheet
 import io.github.mikhuov.expenses.screens.TypesScreen
 
@@ -106,17 +110,21 @@ private fun rootKey(state: RootState): Any = when (state) {
 private fun MainShell(graph: SessionGraph) {
     val navigator = graph.navigator
     val navigation by navigator.state.collectAsState()
+    val offlineNotice by graph.offlineNotice.collectAsState()
     BackHandler(enabled = navigation.canGoBack) { navigator.back() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         SafeArea {
-            AnimatedContent(
-                targetState = navigation.current,
-                transitionSpec = { transitionFor(navigation.direction) },
-                modifier = Modifier.fillMaxSize(),
-                label = "route",
-            ) { route ->
-                RouteContent(route, graph)
+            Column(modifier = Modifier.fillMaxSize()) {
+                offlineNotice?.let { OfflineBanner(text = it) }
+                AnimatedContent(
+                    targetState = navigation.current,
+                    transitionSpec = { transitionFor(navigation.direction) },
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    label = "route",
+                ) { route ->
+                    RouteContent(route, graph)
+                }
             }
             if (navigation.isAtTabRoot) {
                 TabDock(
@@ -190,6 +198,7 @@ private fun RouteContent(route: Route, graph: SessionGraph) {
         Route.ChangePassword -> graph.settings.passwordForm()?.let { ChangePasswordScreen(it, onBack = { navigator.back() }) }
         Route.Language -> LanguageSheet(graph.settings)
         Route.MonthStartDay -> MonthStartDaySheet(graph.settings)
+        Route.SignOutUnsynced -> SignOutUnsyncedDialog(graph.settings)
         is Route.ExpenseForm -> forms.model(route.expenseId)?.let { ExpenseFormScreen(it, onBack = { navigator.back() }) }
         is Route.ExpenseDate -> forms.model(route.expenseId)?.let { ExpenseDateSheet(it) }
         is Route.DeleteExpense -> forms.model(route.expenseId)?.let { DeleteExpenseDialog(it) }

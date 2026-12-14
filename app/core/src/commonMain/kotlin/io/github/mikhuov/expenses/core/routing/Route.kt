@@ -10,6 +10,7 @@ sealed interface Route {
     data object ChangePassword : Route
     data object Language : Route
     data object MonthStartDay : Route
+    data object SignOutUnsynced : Route
     data class ExpenseForm(val expenseId: String, val isNew: Boolean) : Route
     data class ExpenseDate(val expenseId: String) : Route
     data class DeleteExpense(val expenseId: String) : Route

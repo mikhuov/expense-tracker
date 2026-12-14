@@ -23,6 +23,7 @@ data class Expense(
     val isRecurring: Boolean,
 )
 
+@Serializable
 data class ExpenseInput(
     val id: String,
     val amountCents: Long,

@@ -1,3 +1,4 @@
+import Network
 import Shared
 import SwiftUI
 
@@ -6,8 +7,19 @@ struct ExpensesApp: App {
     private let appGraph = AppGraph(
         languageCode: Locale.preferredLanguages.first ?? "en",
         fakeOptions: LaunchArguments.fakeOptions,
-        sessionStore: KeychainSessionStore()
+        sessionStore: KeychainSessionStore(),
+        localStore: FileLocalStore()
     )
+    private let network = NWPathMonitor()
+
+    init() {
+        let graph = appGraph
+        network.pathUpdateHandler = { path in
+            let isAvailable = path.status == .satisfied
+            DispatchQueue.main.async { graph.onNetworkChanged(isAvailable: isAvailable) }
+        }
+        network.start(queue: DispatchQueue(label: "network"))
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -22,10 +34,11 @@ enum LaunchArguments {
         let defaults = UserDefaults.standard
         return FakeOptions(
             signedInEmail: defaults.string(forKey: "fakeSignedInEmail"),
-            forceFake: defaults.bool(forKey: "fakeBackend")
+            forceFake: defaults.bool(forKey: "fakeBackend"),
+            offline: defaults.bool(forKey: "fakeOffline")
         )
         #else
-        return FakeOptions(signedInEmail: nil, forceFake: false)
+        return FakeOptions(signedInEmail: nil, forceFake: false, offline: false)
         #endif
     }
 }

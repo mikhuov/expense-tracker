@@ -126,6 +126,10 @@ Start signed in, skipping the sign-in screen:
 - Android: `adb shell am start -n io.github.mikhuov.expenses/.MainActivity --es fakeSignedInEmail demo@example.com`
 - iOS: `xcrun simctl launch <simulator id> io.github.mikhuov.expenses -fakeSignedInEmail demo@example.com`
 
+Add `--ez fakeOffline true` (Android) or `-fakeOffline YES` (iOS) to start
+offline: nothing reaches a backend and the screens show what an earlier run
+saved.
+
 In the fake, the password `wrongpassword` is refused; any other is accepted.
 
 ## Supabase
