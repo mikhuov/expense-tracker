@@ -1,54 +1,35 @@
 package io.github.mikhuov.expenses.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import io.github.mikhuov.expenses.LocalStrings
-import io.github.mikhuov.expenses.core.i18n.AppLocale
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
-import io.github.mikhuov.expenses.design.BackButton
 import io.github.mikhuov.expenses.design.DisplayText
+import io.github.mikhuov.expenses.design.ErrorNote
 import io.github.mikhuov.expenses.design.Eyebrow
+import io.github.mikhuov.expenses.design.ListRow
 import io.github.mikhuov.expenses.design.PillButton
-import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ScreenColumn
-import io.github.mikhuov.expenses.design.Tokens
 import io.github.mikhuov.expenses.features.settings.SettingsModel
 import io.github.mikhuov.expenses.t
 
 @Composable
-fun SettingsScreen(model: SettingsModel, onOpenTypes: () -> Unit) {
-    val currentLocale = LocalStrings.current.locale
+fun SettingsScreen(model: SettingsModel, onOpenIncome: () -> Unit, onOpenTypes: () -> Unit) {
+    val state by model.state.collectAsState()
 
     ScreenColumn {
         DisplayText(text = t(TranslationKey.SettingsTitle))
-        Eyebrow(text = t(TranslationKey.SettingsLanguage))
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Space.S)) {
-            AppLocale.entries.forEach { locale ->
-                val variant = if (locale == currentLocale) PillVariant.Solid else PillVariant.Outline
-                PillButton(label = t(locale.labelKey()), onClick = { model.setLocale(locale) }, variant = variant)
-            }
+        if (state.failed) {
+            ErrorNote(text = t(TranslationKey.ErrorUnavailable))
+            PillButton(label = t(TranslationKey.CommonRetry), onClick = model::refresh)
         }
-        Spacer(modifier = Modifier.height(Tokens.Space.S))
-        PillButton(label = t(TranslationKey.SettingsTypes), onClick = onOpenTypes, modifier = Modifier.fillMaxWidth())
-        PillButton(label = t(TranslationKey.SettingsSignOut), onClick = model::signOut, modifier = Modifier.fillMaxWidth())
-    }
-}
-
-private fun AppLocale.labelKey(): TranslationKey = when (this) {
-    AppLocale.En -> TranslationKey.SettingsLanguageEnglish
-    AppLocale.Fi -> TranslationKey.SettingsLanguageFinnish
-}
-
-@Composable
-fun PlaceholderScreen(titleKey: TranslationKey, onBack: (() -> Unit)? = null) {
-    ScreenColumn {
-        if (onBack != null) BackButton(label = t(TranslationKey.CommonBack), onClick = onBack)
-        DisplayText(text = t(titleKey))
-        Eyebrow(text = t(TranslationKey.CommonNotBuiltYet))
+        Eyebrow(text = t(TranslationKey.SettingsGeneral))
+        ListRow(label = t(TranslationKey.SettingsLanguage), value = state.language, onClick = model::openLanguage)
+        ListRow(label = t(TranslationKey.SettingsMonthlyIncome), value = state.income, onClick = onOpenIncome)
+        ListRow(label = t(TranslationKey.SettingsMonthStart), value = state.monthStart, onClick = model::openMonthStart)
+        ListRow(label = t(TranslationKey.SettingsTypes), value = state.typeCount, onClick = onOpenTypes)
+        Eyebrow(text = t(TranslationKey.SettingsSecurity))
+        ListRow(label = t(TranslationKey.SettingsChangePassword), onClick = model::openChangePassword)
+        ListRow(label = t(TranslationKey.SettingsSignOut), hasRule = false, onClick = model::signOut)
     }
 }

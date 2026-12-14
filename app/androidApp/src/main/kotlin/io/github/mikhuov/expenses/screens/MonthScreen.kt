@@ -26,6 +26,7 @@ import io.github.mikhuov.expenses.design.FilterChips
 import io.github.mikhuov.expenses.design.LedgerRow
 import io.github.mikhuov.expenses.design.MonthHeader
 import io.github.mikhuov.expenses.design.PillButton
+import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ScreenColumn
 import io.github.mikhuov.expenses.design.SegmentedControl
 import io.github.mikhuov.expenses.design.TitleText
@@ -39,7 +40,7 @@ import io.github.mikhuov.expenses.features.month.MonthSummary
 import io.github.mikhuov.expenses.t
 
 @Composable
-fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit) {
+fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (String) -> Unit, onSetIncome: () -> Unit) {
     val state by model.state.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -55,7 +56,7 @@ fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (Str
             }
             val content = state.content
             when {
-                content != null -> MonthBody(content, model, onOpenExpense)
+                content != null -> MonthBody(content, model, onOpenExpense, onSetIncome)
                 state.failed -> {
                     ErrorNote(text = t(TranslationKey.ErrorUnavailable))
                     PillButton(label = t(TranslationKey.CommonRetry), onClick = model::refresh)
@@ -69,12 +70,14 @@ fun MonthScreen(model: MonthModel, onAddExpense: () -> Unit, onOpenExpense: (Str
 }
 
 @Composable
-private fun MonthBody(content: MonthContent, model: MonthModel, onOpenExpense: (String) -> Unit) {
+private fun MonthBody(content: MonthContent, model: MonthModel, onOpenExpense: (String) -> Unit, onSetIncome: () -> Unit) {
     if (content.isEmpty) {
         AppCard(modifier = Modifier.fillMaxWidth().padding(end = Tokens.Shadow.Regular)) {
             TitleText(text = t(TranslationKey.MonthEmptyTitle))
             Spacer(modifier = Modifier.height(Tokens.Space.Xs))
             BodyText(text = t(TranslationKey.MonthEmptyBody))
+            Spacer(modifier = Modifier.height(Tokens.Space.M))
+            PillButton(label = t(TranslationKey.MonthSetIncome), onClick = onSetIncome, variant = PillVariant.Solid)
         }
         return
     }

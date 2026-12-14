@@ -37,6 +37,10 @@ app/
                         ExpenseForms keeps one form model per open form
     month/              the Month tab and the sheet that changes one month's income
     calendar/           the month grid shared by the date sheet and the Month tab
+    recurring/          the Recurring tab, the monthly expense form, its pickers and dialogs
+    types/              the expense types list, the type sheet and its delete dialog
+    income/             the income sources list, the source sheet and its delete dialog
+    forms/              what the forms share: a save in progress and its refusal, day options
     mascot/             when the face appears, what it says, its animation frames
   androidApp/           Compose
     design/             generated Tokens, text styles, components, layout

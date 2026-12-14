@@ -1,13 +1,19 @@
 package io.github.mikhuov.expenses.core.session
 
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthErrorCode
+import io.github.jan.supabase.auth.exception.AuthRestException
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.github.mikhuov.expenses.core.api.ApiResult
+import io.github.mikhuov.expenses.core.api.ErrorCodes
+import io.github.mikhuov.expenses.core.api.FieldError
+import io.github.mikhuov.expenses.core.api.PasswordFields
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -45,6 +51,47 @@ internal class SupabaseAuthProvider(private val client: SupabaseClient) : AuthPr
             ApiResult.Unavailable
         }
 
+    override suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<Unit> {
+        val email = client.auth.currentUserOrNull()?.email ?: return ApiResult.Unavailable
+        return when (val checked = signIn(email, currentPassword)) {
+            is ApiResult.Success -> setPassword(newPassword)
+            is ApiResult.Refused -> if (checked.code == ErrorCodes.INVALID_CREDENTIALS) {
+                passwordRefusal(PasswordFields.CURRENT, PasswordFields.WRONG)
+            } else {
+                checked
+            }
+            ApiResult.Unavailable -> ApiResult.Unavailable
+        }
+    }
+
+    private suspend fun setPassword(newPassword: String): ApiResult<Unit> =
+        try {
+            client.auth.updateUser { password = newPassword }
+            signOutOtherDevices()
+            ApiResult.Success(Unit)
+        } catch (refusal: AuthRestException) {
+            when (refusal.errorCode) {
+                AuthErrorCode.WeakPassword -> passwordRefusal(PasswordFields.NEW, PasswordFields.WEAK)
+                AuthErrorCode.SamePassword -> passwordRefusal(PasswordFields.NEW, PasswordFields.SAME)
+                else -> ApiResult.Refused(refusal.error)
+            }
+        } catch (refusal: RestException) {
+            ApiResult.Refused(refusal.error)
+        } catch (_: HttpRequestTimeoutException) {
+            ApiResult.Unavailable
+        } catch (_: HttpRequestException) {
+            ApiResult.Unavailable
+        }
+
+    private suspend fun signOutOtherDevices() {
+        try {
+            client.auth.signOut(SignOutScope.OTHERS)
+        } catch (_: RestException) {
+        } catch (_: HttpRequestTimeoutException) {
+        } catch (_: HttpRequestException) {
+        }
+    }
+
     override suspend fun signOut() {
         try {
             client.auth.signOut()
@@ -55,6 +102,9 @@ internal class SupabaseAuthProvider(private val client: SupabaseClient) : AuthPr
         client.auth.clearSession()
     }
 }
+
+private fun passwordRefusal(field: String, code: String) =
+    ApiResult.Refused(ErrorCodes.INVALID, listOf(FieldError(field, code)))
 
 private fun UserInfo.toAuthUser() = AuthUser(id = id, email = email.orEmpty())
 

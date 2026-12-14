@@ -7,6 +7,7 @@ import io.github.mikhuov.expenses.core.format.MoneyFormatter
 import io.github.mikhuov.expenses.core.i18n.Strings
 import io.github.mikhuov.expenses.core.i18n.generated.TranslationKey
 import io.github.mikhuov.expenses.core.month.MonthApi
+import io.github.mikhuov.expenses.core.month.MonthSetup
 import io.github.mikhuov.expenses.core.month.MonthView
 import io.github.mikhuov.expenses.core.month.RecurringLine
 import io.github.mikhuov.expenses.core.month.TypeSpending
@@ -28,6 +29,10 @@ data class TypeRow(val typeId: String, val name: String, val colour: TypeColour,
 
 data class EntryRow(val id: String, val name: String, val date: String, val amount: String)
 
+enum class SetupStepKind { Income, Recurring, Expense }
+
+data class SetupStep(val kind: SetupStepKind, val number: String, val label: String, val isDone: Boolean)
+
 data class HomeContent(
     val left: String,
     val spent: String,
@@ -40,6 +45,7 @@ data class HomeContent(
     val moreTypes: Int,
     val upcoming: List<EntryRow>,
     val latest: List<EntryRow>,
+    val setup: List<SetupStep>,
 )
 
 data class HomeState(
@@ -99,7 +105,16 @@ private fun MonthView.toContent(strings: Strings): HomeContent {
         moreTypes = (byType.size - VISIBLE_TYPES).coerceAtLeast(0),
         upcoming = recurring.lines.filterNot { it.isPaid }.map(RecurringLine::toRow),
         latest = expenses.take(LATEST_EXPENSES).map { it.toRow(expenseName(it, strings)) },
+        setup = if (setup.hasIncome && setup.hasExpense) emptyList() else setupSteps(setup, strings),
     )
+}
+
+private fun setupSteps(setup: MonthSetup, strings: Strings): List<SetupStep> = listOf(
+    Triple(SetupStepKind.Income, TranslationKey.HomeSetupIncome, setup.hasIncome),
+    Triple(SetupStepKind.Recurring, TranslationKey.HomeSetupRecurring, setup.hasRecurring),
+    Triple(SetupStepKind.Expense, TranslationKey.HomeSetupExpense, setup.hasExpense),
+).mapIndexed { index, (kind, label, isDone) ->
+    SetupStep(kind = kind, number = (index + 1).toString(), label = strings.text(label), isDone = isDone)
 }
 
 private fun fullWhen(overspent: Boolean): Double = if (overspent) 1.0 else 0.0

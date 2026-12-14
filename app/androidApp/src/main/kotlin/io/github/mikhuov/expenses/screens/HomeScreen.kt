@@ -18,16 +18,20 @@ import io.github.mikhuov.expenses.design.ErrorNote
 import io.github.mikhuov.expenses.design.Eyebrow
 import io.github.mikhuov.expenses.design.LedgerRow
 import io.github.mikhuov.expenses.design.MascotClearance
+import io.github.mikhuov.expenses.design.NoteText
 import io.github.mikhuov.expenses.design.PillButton
 import io.github.mikhuov.expenses.design.PillVariant
 import io.github.mikhuov.expenses.design.ProgressBar
 import io.github.mikhuov.expenses.design.ScreenColumn
+import io.github.mikhuov.expenses.design.StepRow
 import io.github.mikhuov.expenses.design.TitleText
 import io.github.mikhuov.expenses.design.Tokens
 import io.github.mikhuov.expenses.design.TypeBarRow
 import io.github.mikhuov.expenses.features.home.EntryRow
 import io.github.mikhuov.expenses.features.home.HomeContent
 import io.github.mikhuov.expenses.features.home.HomeModel
+import io.github.mikhuov.expenses.features.home.SetupStep
+import io.github.mikhuov.expenses.features.home.SetupStepKind
 import io.github.mikhuov.expenses.t
 
 @Composable
@@ -36,18 +40,35 @@ fun HomeScreen(
     onAddExpense: () -> Unit,
     onOpenExpense: (String) -> Unit,
     onOpenType: (String) -> Unit,
+    onOpenStep: (SetupStepKind) -> Unit,
 ) {
     val state by model.state.collectAsState()
     val content = state.content
 
     ScreenColumn {
         when {
+            content != null && content.setup.isNotEmpty() -> SetupBody(content.setup, onOpenStep)
             content != null -> HomeBody(content, onAddExpense, onOpenExpense, onOpenType)
             state.failed -> {
                 ErrorNote(text = t(TranslationKey.ErrorUnavailable))
                 PillButton(label = t(TranslationKey.CommonRetry), onClick = model::refresh)
             }
             else -> Eyebrow(text = t(TranslationKey.CommonLoading))
+        }
+    }
+}
+
+@Composable
+private fun SetupBody(steps: List<SetupStep>, onOpenStep: (SetupStepKind) -> Unit) {
+    DisplayText(text = t(TranslationKey.HomeWelcome))
+    AppCard(modifier = Modifier.fillMaxWidth().padding(end = Tokens.Shadow.Regular), background = Tokens.Colors.OrangeLight) {
+        TitleText(text = t(TranslationKey.HomeSetupTitle))
+        Spacer(modifier = Modifier.height(Tokens.Space.Xxs))
+        NoteText(text = t(TranslationKey.HomeSetupBody))
+    }
+    Column {
+        steps.forEach { step ->
+            StepRow(number = step.number, label = step.label, isDone = step.isDone, onClick = { onOpenStep(step.kind) })
         }
     }
 }

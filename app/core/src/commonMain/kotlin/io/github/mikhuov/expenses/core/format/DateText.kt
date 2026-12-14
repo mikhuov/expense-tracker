@@ -31,6 +31,11 @@ object DateText {
         return strings.text(TranslationKey.CalendarTitle, mapOf("month" to month, "year" to date.year.toString()))
     }
 
+    fun monthName(month: LocalDate, strings: Strings): String = strings.text(MONTH_NAMES[month.month.number - 1])
+
+    fun shortMonth(month: LocalDate, strings: Strings): String =
+        strings.text(MONTH_SHORT_NAMES[month.month.number - 1]).replaceFirstChar { it.uppercaseChar() }
+
     fun weekdays(strings: Strings): List<String> = WEEKDAY_SHORT_NAMES.map(strings::text)
 
     fun dayAndMonth(date: LocalDate, today: LocalDate, strings: Strings): String =

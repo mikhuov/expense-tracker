@@ -20,6 +20,7 @@ interface AuthProvider {
     val sessionEnded: Flow<Unit>
     suspend fun restore(): AuthUser?
     suspend fun signIn(email: String, password: String): ApiResult<AuthUser>
+    suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<Unit>
     suspend fun signOut()
 }
 
@@ -41,6 +42,9 @@ class SessionManager(private val authProvider: AuthProvider, scope: CoroutineSco
             is ApiResult.Refused -> result
             ApiResult.Unavailable -> ApiResult.Unavailable
         }
+
+    suspend fun changePassword(currentPassword: String, newPassword: String): ApiResult<Unit> =
+        authProvider.changePassword(currentPassword, newPassword)
 
     suspend fun signOut() {
         mutableState.value = SessionState.SignedOut

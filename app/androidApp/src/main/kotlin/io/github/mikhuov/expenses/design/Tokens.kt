@@ -70,6 +70,8 @@ object Tokens {
         val IconButton = 34.dp
         val CalendarCell = 42.dp
         val CalendarMark = 22.dp
+        val Swatch = 30.dp
+        val StepMark = 22.dp
         val Dot = 9.dp
     }
     object Motion {
