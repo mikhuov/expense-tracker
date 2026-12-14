@@ -2,8 +2,9 @@
 
 Personal expense tracker. Kotlin Multiplatform core, native UI on each
 platform (Compose on Android, SwiftUI on iOS), Supabase as the whole backend.
-Sign-in and the talking face's quips can run against Supabase; every other
-feature still runs on an in-memory fake.
+Every feature runs against Supabase when `supabase.url` and
+`supabase.publishableKey` are set in `app/local.properties`; without them the
+whole app runs on an in-memory fake.
 
 Read on demand, not every task:
 
