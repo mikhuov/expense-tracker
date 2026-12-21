@@ -4,12 +4,29 @@ A personal expense tracker for Android and iOS. Kotlin Multiplatform holds
 everything that makes a decision, each platform draws its own native UI, and
 Supabase is the whole backend.
 
-<p>
-  <img src="docs/screenshots/ios/home.png" width="200" alt="Home">
-  <img src="docs/screenshots/ios/month.png" width="200" alt="Month">
-  <img src="docs/screenshots/ios/recurring.png" width="200" alt="Recurring">
-  <img src="docs/screenshots/ios/settings.png" width="200" alt="Settings">
-</p>
+<table>
+  <tr>
+    <th></th>
+    <th>Home</th>
+    <th>Month</th>
+    <th>Recurring</th>
+    <th>Settings</th>
+  </tr>
+  <tr>
+    <th>Android</th>
+    <td><img src="docs/screenshots/android/home.png" width="170" alt="Home on Android"></td>
+    <td><img src="docs/screenshots/android/month.png" width="170" alt="Month on Android"></td>
+    <td><img src="docs/screenshots/android/recurring.png" width="170" alt="Recurring on Android"></td>
+    <td><img src="docs/screenshots/android/settings.png" width="170" alt="Settings on Android"></td>
+  </tr>
+  <tr>
+    <th>iOS</th>
+    <td><img src="docs/screenshots/ios/home.png" width="170" alt="Home on iOS"></td>
+    <td><img src="docs/screenshots/ios/month.png" width="170" alt="Month on iOS"></td>
+    <td><img src="docs/screenshots/ios/recurring.png" width="170" alt="Recurring on iOS"></td>
+    <td><img src="docs/screenshots/ios/settings.png" width="170" alt="Settings on iOS"></td>
+  </tr>
+</table>
 
 ## What it does
 
