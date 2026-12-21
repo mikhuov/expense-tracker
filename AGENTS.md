@@ -46,7 +46,8 @@ Keep it as simple as possible. Build what was asked, nothing extra.
 - Never commit secrets or `.env` files. Don't commit, push or create
   repositories unless asked.
 - Don't add documentation or plan markdown files unless asked. The only
-  markdown here is this file, `CLAUDE.md` and the two files under `docs/`.
+  markdown here is this file, `CLAUDE.md`, `README.md` and the two files
+  under `docs/`.
 
 ## UI: one design system, two implementations
 
